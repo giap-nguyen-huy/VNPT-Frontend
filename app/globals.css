@@ -137,6 +137,7 @@ button, input, textarea, select { font: inherit; }
 .news-card:hover { transform: translateY(-3px); box-shadow: 0 14px 30px #224f4110; }
 .news-image { position: relative; display: grid; height: 190px; place-items: center; overflow: hidden; }
 .news-image > span { font-size: 72px; filter: drop-shadow(0 10px 10px #394e3823); transition: transform .25s ease; }
+.news-image > img { width: 100%; height: 100%; object-fit: cover; }
 .news-card:hover .news-image > span { transform: scale(1.08); }
 .news-image .MuiChip-root { position: absolute; top: 13px; left: 13px; height: 24px; background: rgba(255,255,255,.88); color: #2b7069; font-size: 9px; font-weight: 700; }
 .image-food { background: linear-gradient(135deg, #e0efe2, #f8f2df); }
@@ -224,8 +225,9 @@ button, input, textarea, select { font: inherit; }
 .detail-actions { display: flex; gap: 4px; margin-left: auto; }
 .detail-actions .MuiButton-root { min-width: 34px; width: 34px; height: 34px; border: 1px solid #e5ece9; border-radius: 50%; color: #71807a; }
 .detail-actions .MuiButton-root svg { font-size: 17px; }
-.detail-cover { display: grid; height: 395px; max-width: 930px; margin: 30px auto 0; place-items: center; overflow: hidden; border-radius: 16px; }
+.detail-cover { position: relative; display: grid; height: 395px; max-width: 930px; margin: 30px auto 0; place-items: center; overflow: hidden; border-radius: 16px; }
 .detail-cover > span { font-size: 150px; filter: drop-shadow(0 16px 15px #394e3823); }
+.detail-cover > img { width: 100%; height: 100%; object-fit: cover; }
 .article-body { max-width: 715px; margin: 36px auto 0; color: #4c5d58; font-size: 14px; line-height: 1.95; }
 .article-body > p { margin: 0 0 20px; }
 .article-notice { margin-bottom: 25px; padding: 15px 18px; border-left: 3px solid #73b5a3; border-radius: 0 8px 8px 0; background: #f0f7f4; color: #60736c; font-size: 11px; line-height: 1.7; }
@@ -383,6 +385,8 @@ button, input, textarea, select { font: inherit; }
 .status-chip .MuiChip-label i { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
 .status-pending.MuiChip-root { background: #fff5e7; color: #bf8644; }
 .status-confirmed.MuiChip-root { background: #eaf6ef; color: #4e9872; }
+.status-cancelled.MuiChip-root { background: #fcebea; color: #b94c46; }
+.nav-api-error { color: #b94c46; font-size: 9px; }
 .row-action.MuiButton-root { min-width: auto; padding: 5px 8px; color: #62977d; font-size: 8px; font-weight: 700; }
 .row-action.confirm-action.MuiButton-root { border: 1px solid #d5e8df; border-radius: 6px; color: var(--teal); }
 .row-action.Mui-disabled { color: #a5b0ac !important; }

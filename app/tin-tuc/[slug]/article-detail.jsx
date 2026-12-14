@@ -1,34 +1,38 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { ArrowBack, ArrowForward, BookmarkBorder, ShareOutlined } from "@mui/icons-material";
 import { Button, Chip } from "@mui/material";
-import { articles } from "../../../lib/articles";
+import { displayDate, uploadUrl } from "../../../lib/api";
 
-export default function ArticleDetail({ article }) {
-  const related = articles.filter((item) => item.slug !== article.slug && item.category === article.category).slice(0, 2);
+export default function ArticleDetail({ post, related }) {
+  const paragraphs = (post.content || post.summary || "")
+    .split(/\r?\n/)
+    .map((paragraph) => paragraph.trim())
+    .filter(Boolean);
 
   return (
     <div className="container detail-container">
-      <div className="breadcrumb"><Link href="/">Trang chủ</Link><span>/</span><Link href="/tin-tuc">Tin tức</Link><span>/</span><strong>{article.category}</strong></div>
+      <div className="breadcrumb"><Link href="/">Trang chủ</Link><span>/</span><Link href="/tin-tuc">Tin tức</Link><span>/</span><strong>{post.category_name}</strong></div>
       <article>
         <div className="detail-heading">
-          <Chip label={article.category} className="article-category-chip" />
-          <h1>{article.title}</h1>
-          <p className="detail-excerpt">{article.excerpt}</p>
+          <Chip label={post.category_name} className="article-category-chip" />
+          <h1>{post.title}</h1>
+          <p className="detail-excerpt">{post.summary}</p>
           <div className="article-byline">
             <div className="author-avatar">AT</div>
-            <div><strong>{article.author}</strong><span>Bác sĩ · {article.date} · {article.readTime}</span></div>
+            <div><strong>{post.author_name || "Ban biên tập An Tâm"}</strong><span>{displayDate(post.published_at)} · {post.view_count || 0} lượt xem</span></div>
             <div className="detail-actions">
               <Button aria-label="Lưu bài viết"><BookmarkBorder /></Button>
-              <Button aria-label="Chia sẻ bài viết"><ShareOutlined /></Button>
+              <Button aria-label="Chia sẻ bài viết" onClick={() => navigator.share?.({ title: post.title, url: window.location.href })}><ShareOutlined /></Button>
             </div>
           </div>
         </div>
-        <div className={`detail-cover ${article.imageClass}`}><span>{article.imageEmoji}</span></div>
+        {post.thumbnail_url && <div className="detail-cover"><Image src={uploadUrl(post.thumbnail_url)} alt={post.title} fill sizes="100vw" unoptimized /></div>}
         <div className="article-body">
           <div className="article-notice"><strong>Lưu ý:</strong> Nội dung dưới đây chỉ mang tính tham khảo và không thay thế cho chẩn đoán hoặc tư vấn y khoa trực tiếp.</div>
-          {article.body.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+          {paragraphs.map((paragraph, index) => <p key={`${index}-${paragraph.slice(0, 20)}`}>{paragraph}</p>)}
           <div className="article-signoff">An Tâm luôn sẵn sàng đồng hành cùng bạn trên hành trình chăm sóc sức khỏe.</div>
         </div>
       </article>
@@ -43,9 +47,12 @@ export default function ArticleDetail({ article }) {
           </div>
           <div className="news-grid related-grid">
             {related.map((item) => (
-              <Link className="news-card" href={`/tin-tuc/${item.slug}`} key={item.slug}>
-                <div className={`news-image ${item.imageClass}`}><span>{item.imageEmoji}</span><Chip label={item.category} size="small" /></div>
-                <div className="news-copy"><span className="news-meta">{item.date} <i /> {item.readTime}</span><h3>{item.title}</h3><p>{item.excerpt}</p></div>
+              <Link className="news-card" href={`/tin-tuc/${item.slug}`} key={item.id}>
+                <div className="news-image image-food">
+                  {item.thumbnail_url ? <Image src={uploadUrl(item.thumbnail_url)} alt="" fill sizes="(max-width: 700px) 100vw, 33vw" unoptimized /> : <span>🩺</span>}
+                  <Chip label={post.category_name} size="small" />
+                </div>
+                <div className="news-copy"><span className="news-meta">{displayDate(item.published_at)}</span><h3>{item.title}</h3><p>{item.summary}</p></div>
               </Link>
             ))}
           </div>

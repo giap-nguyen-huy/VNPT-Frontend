@@ -1,41 +1,29 @@
+import { Suspense } from "react";
 import SiteFooter from "../../../components/site-footer";
 import SiteHeader from "../../../components/site-header";
-import { articles } from "../../../lib/articles";
-import { notFound } from "next/navigation";
-import ArticleDetail from "./article-detail";
+import ArticleDetailLoader from "./article-detail-loader";
 
-export function generateStaticParams() {
-  return articles.map(({ slug }) => ({ slug }));
+export const metadata = {
+  title: "Bài viết sức khỏe",
+};
+
+async function ArticleContent({ params }) {
+  const { slug } = await params;
+
+  return (
+    <main className="inner-page article-detail-page">
+      <ArticleDetailLoader slug={slug} />
+    </main>
+  );
 }
 
-export async function generateMetadata({ params }) {
-  const { slug } = await params;
-  const article = articles.find((item) => item.slug === slug);
-  if (!article) return { title: "Không tìm thấy bài viết" };
-  return {
-    title: article.title,
-    description: article.excerpt,
-    openGraph: {
-      title: article.title,
-      description: article.excerpt,
-      type: "article",
-      publishedTime: "2026-06-12",
-      authors: [article.author],
-    },
-  };
-}
-
-export default async function ArticleDetailPage({ params }) {
-  const { slug } = await params;
-  const article = articles.find((item) => item.slug === slug);
-  if (!article) notFound();
-
+export default function ArticleDetailPage({ params }) {
   return (
     <>
       <SiteHeader />
-      <main className="inner-page article-detail-page">
-        <ArticleDetail article={article} />
-      </main>
+      <Suspense fallback={<main className="inner-page article-detail-page"><div className="container section"><p>Đang tải bài viết...</p></div></main>}>
+        <ArticleContent params={params} />
+      </Suspense>
       <SiteFooter />
     </>
   );

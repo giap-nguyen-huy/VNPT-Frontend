@@ -11,26 +11,75 @@ import {
   TextField,
 } from "@mui/material";
 import { ArrowForward, CheckCircle, ScheduleOutlined } from "@mui/icons-material";
-
-const departments = ["Khám tổng quát", "Tim mạch", "Nhi khoa", "Sản phụ khoa", "Tai mũi họng", "Da liễu"];
-const timeSlots = ["07:30", "08:30", "09:30", "10:30", "13:30", "14:30", "15:30"];
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { apiRequest } from "../../lib/api";
+import { queryKeys } from "../../lib/query-keys";
 
 export default function AppointmentForm() {
-  const [submitted, setSubmitted] = useState(false);
-  const [reference, setReference] = useState("");
+  const departmentsQuery = useQuery({
+    queryKey: queryKeys.departments,
+    queryFn: ({ signal }) => apiRequest("/departments", { signal }),
+  });
+  const departments = departmentsQuery.data?.filter((item) => item.accepts_booking) || [];
   const [department, setDepartment] = useState("");
-  const [time, setTime] = useState("");
+  const [session, setSession] = useState("");
+  const [error, setError] = useState("");
+  const [bookingCode, setBookingCode] = useState("");
+  const [lookupPhone, setLookupPhone] = useState("");
+  const [lookupCode, setLookupCode] = useState("");
+  const [lookupCredentials, setLookupCredentials] = useState(null);
+  const createAppointment = useMutation({
+    mutationFn: (body) => apiRequest("/appointments", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+    onSuccess: (result) => setBookingCode(result.booking_code),
+  });
+  const lookupQuery = useQuery({
+    queryKey: queryKeys.appointmentLookup(lookupCredentials),
+    queryFn: () => {
+      const query = new URLSearchParams(lookupCredentials);
+      return apiRequest(`/appointments/lookup?${query}`);
+    },
+    enabled: Boolean(lookupCredentials),
+    retry: false,
+  });
 
-  function submitAppointment(event) {
+  async function submitAppointment(event) {
     event.preventDefault();
-    const formData = new FormData(event.currentTarget);
-    const patientName = formData.get("fullName")?.toString().trim();
-    if (!patientName || !department || !time) return;
-    setReference(`AT-${Date.now().toString().slice(-6)}`);
-    setSubmitted(true);
-    event.currentTarget.reset();
-    setDepartment("");
-    setTime("");
+    setError("");
+    const form = event.currentTarget;
+    const formData = new FormData(form);
+    const dateOfBirth = formData.get("date_of_birth")?.toString();
+    const nationalId = formData.get("national_id")?.toString().trim();
+
+    if (!dateOfBirth && !nationalId) {
+      setError("Vui lòng nhập ngày sinh hoặc số CCCD/CMND.");
+      return;
+    }
+
+    try {
+      await createAppointment.mutateAsync({
+        full_name: formData.get("full_name"),
+        phone: formData.get("phone"),
+        date_of_birth: dateOfBirth || undefined,
+        national_id: nationalId || undefined,
+        department_id: department,
+        appointment_date: formData.get("appointment_date"),
+        session,
+        symptoms: formData.get("symptoms"),
+      });
+      form.reset();
+      setDepartment("");
+      setSession("");
+    } catch (requestError) {
+      setError(requestError.message);
+    }
+  }
+
+  function lookupAppointment(event) {
+    event.preventDefault();
+    setLookupCredentials({ phone: lookupPhone, booking_code: lookupCode });
   }
 
   return (
@@ -40,38 +89,60 @@ export default function AppointmentForm() {
         <h2>Thông tin đặt lịch</h2>
         <p>Vui lòng điền thông tin để chúng tôi hỗ trợ bạn tốt hơn.</p>
       </div>
-      {submitted && (
+      {(error || createAppointment.error || departmentsQuery.error) && (
+        <Alert severity="error" className="booking-success">
+          {error || createAppointment.error?.message || departmentsQuery.error?.message}
+        </Alert>
+      )}
+      {bookingCode && (
         <Alert icon={<CheckCircle />} severity="success" className="booking-success">
-          Đã ghi nhận yêu cầu <strong>{reference}</strong>. Nhân viên An Tâm sẽ liên hệ xác nhận lịch hẹn.
+          Đặt lịch thành công. Mã lịch hẹn của bạn: <strong>{bookingCode}</strong>. Vui lòng lưu mã này để tra cứu.
         </Alert>
       )}
       <form className="booking-form" onSubmit={submitAppointment}>
-        <TextField name="fullName" label="Họ và tên" placeholder="Nguyễn Văn An" required fullWidth />
+        <TextField name="full_name" label="Họ và tên" placeholder="Nguyễn Văn An" required fullWidth />
         <div className="form-two-col">
           <TextField name="phone" label="Số điện thoại" placeholder="090 123 4567" type="tel" required fullWidth slotProps={{ htmlInput: { pattern: "[0-9+() .-]{8,20}" } }} />
-          <TextField name="email" label="Email (không bắt buộc)" placeholder="ban@email.com" type="email" fullWidth />
+          <TextField name="date_of_birth" label="Ngày sinh" type="date" fullWidth slotProps={{ inputLabel: { shrink: true } }} />
         </div>
+        <TextField name="national_id" label="Số CCCD/CMND (nếu không nhập ngày sinh)" fullWidth />
         <FormControl fullWidth required>
           <InputLabel id="department-label">Chuyên khoa</InputLabel>
           <Select labelId="department-label" label="Chuyên khoa" value={department} onChange={(event) => setDepartment(event.target.value)}>
-            {departments.map((item) => <MenuItem value={item} key={item}>{item}</MenuItem>)}
+            {departments.map((item) => <MenuItem value={String(item.id)} key={item.id}>{item.name}</MenuItem>)}
           </Select>
+          {!departmentsQuery.isLoading && departments.length === 0 && <span className="form-privacy">Hiện chưa có chuyên khoa nhận đặt lịch.</span>}
         </FormControl>
         <div className="form-two-col">
-          <TextField name="appointmentDate" label="Ngày khám mong muốn" type="date" required fullWidth slotProps={{ inputLabel: { shrink: true } }} />
+          <TextField name="appointment_date" label="Ngày khám mong muốn" type="date" required fullWidth slotProps={{ inputLabel: { shrink: true } }} />
           <FormControl fullWidth required>
-            <InputLabel id="time-label">Giờ khám</InputLabel>
-            <Select labelId="time-label" label="Giờ khám" value={time} onChange={(event) => setTime(event.target.value)}>
-              {timeSlots.map((item) => <MenuItem value={item} key={item}>{item}</MenuItem>)}
+            <InputLabel id="session-label">Buổi khám</InputLabel>
+            <Select labelId="session-label" label="Buổi khám" value={session} onChange={(event) => setSession(event.target.value)}>
+              <MenuItem value="morning">Buổi sáng</MenuItem>
+              <MenuItem value="afternoon">Buổi chiều</MenuItem>
             </Select>
           </FormControl>
         </div>
-        <TextField name="note" label="Ghi chú cho bác sĩ (không bắt buộc)" placeholder="Mô tả ngắn tình trạng hoặc yêu cầu của bạn..." multiline minRows={3} fullWidth />
+        <TextField name="symptoms" label="Triệu chứng (không bắt buộc)" placeholder="Mô tả ngắn tình trạng của bạn..." multiline minRows={3} fullWidth />
         <div className="booking-form-foot">
           <p><ScheduleOutlined /> Chúng tôi sẽ gọi xác nhận trong giờ làm việc.</p>
-          <Button type="submit" variant="contained" endIcon={<ArrowForward />} className="button-primary">Gửi yêu cầu</Button>
+          <Button type="submit" disabled={createAppointment.isPending || departmentsQuery.isLoading || departments.length === 0} variant="contained" endIcon={<ArrowForward />} className="button-primary">
+            {createAppointment.isPending ? "Đang gửi..." : "Gửi yêu cầu"}
+          </Button>
         </div>
-        <p className="form-privacy">Bằng việc gửi thông tin, bạn đồng ý để An Tâm liên hệ hỗ trợ đặt lịch. Đây là bản demo giao diện, thông tin không được lưu lên máy chủ.</p>
+        <p className="form-privacy">Thông tin đặt lịch sẽ được gửi an toàn đến hệ thống của An Tâm để nhân viên xác nhận.</p>
+      </form>
+
+      <form className="booking-form" onSubmit={lookupAppointment} style={{ marginTop: 32, paddingTop: 24, borderTop: "1px solid #e8efec" }}>
+        <div className="booking-form-heading">
+          <h2>Tra cứu lịch hẹn</h2>
+          <p>Nhập số điện thoại và mã lịch hẹn đã nhận.</p>
+        </div>
+        <TextField label="Số điện thoại" type="tel" value={lookupPhone} onChange={(event) => setLookupPhone(event.target.value)} required fullWidth />
+        <TextField label="Mã lịch hẹn" value={lookupCode} onChange={(event) => setLookupCode(event.target.value)} required fullWidth />
+        {lookupQuery.isError && <Alert severity="error">{lookupQuery.error.message}</Alert>}
+        {lookupQuery.data && <Alert severity="info">Lịch hẹn <strong>{lookupQuery.data.booking_code}</strong> · {lookupQuery.data.department_name} · {lookupQuery.data.appointment_date} · {lookupQuery.data.status}</Alert>}
+        <Button type="submit" variant="outlined" disabled={lookupQuery.isFetching}>{lookupQuery.isFetching ? "Đang tra cứu..." : "Tra cứu"}</Button>
       </form>
     </section>
   );

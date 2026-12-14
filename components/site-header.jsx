@@ -9,8 +9,26 @@ import {
   PhoneInTalkOutlined,
 } from "@mui/icons-material";
 import { Button } from "@mui/material";
+import { apiRequest } from "../lib/api";
+import { useQuery } from "@tanstack/react-query";
+import { queryKeys } from "../lib/query-keys";
 
 export default function SiteHeader() {
+  const homeQuery = useQuery({
+    queryKey: queryKeys.home,
+    queryFn: ({ signal }) => apiRequest("/home", { signal }),
+  });
+  const menus = (homeQuery.data?.menus || []).filter((item) => !item.parent_id);
+
+  const navigation = menus.length
+    ? menus
+    : [
+      { id: "home", title: "Trang chủ", url: "/" },
+      { id: "news", title: "Tin tức sức khỏe", url: "/tin-tuc" },
+      { id: "departments", title: "Chuyên khoa", url: "/dat-lich-kham" },
+      { id: "about", title: "Về chúng tôi", url: "/dat-lich-kham" },
+    ];
+
   return (
     <header className="site-header">
       <div className="topline">
@@ -28,10 +46,8 @@ export default function SiteHeader() {
           <span className="brand-name">an tâm<span>.</span><small>TRUNG TÂM Y KHOA</small></span>
         </Link>
         <nav className="main-nav" aria-label="Điều hướng chính">
-          <Link className="active" href="/">Trang chủ</Link>
-          <Link href="/tin-tuc">Tin tức sức khỏe</Link>
-          <Link href="/dat-lich-kham">Chuyên khoa</Link>
-          <Link href="/dat-lich-kham">Về chúng tôi</Link>
+          {navigation.map((item) => <Link className={item.url === "/" ? "active" : ""} href={item.url || "/"} key={item.id}>{item.title}</Link>)}
+          {homeQuery.isError && <span role="alert" className="nav-api-error">Không tải được menu: {homeQuery.error.message}</span>}
         </nav>
         <div className="nav-actions">
           <Button component={Link} href="/admin" className="admin-link">Quản trị</Button>

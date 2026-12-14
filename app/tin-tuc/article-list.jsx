@@ -1,26 +1,42 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import Image from "next/image";
+import { useState } from "react";
+import { Alert, Button, Chip, InputAdornment, Pagination, TextField } from "@mui/material";
 import { ArrowForward, Search } from "@mui/icons-material";
-import { Button, Chip, InputAdornment, Pagination, TextField } from "@mui/material";
-import { articles } from "../../lib/articles";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { apiRequest, displayDate, uploadUrl } from "../../lib/api";
+import { queryKeys } from "../../lib/query-keys";
 
-const categories = ["Tất cả", ...Array.from(new Set(articles.map((article) => article.category)))];
-const pageSize = 4;
+const pageSize = 6;
 
 export default function ArticleList() {
-  const [category, setCategory] = useState("Tất cả");
+  const [category, setCategory] = useState("");
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
-  const filtered = useMemo(() => articles.filter((article) => {
-    const matchesCategory = category === "Tất cả" || article.category === category;
-    const searchText = `${article.title} ${article.excerpt} ${article.category}`.toLocaleLowerCase("vi");
-    return matchesCategory && searchText.includes(query.trim().toLocaleLowerCase("vi"));
-  }), [category, query]);
-  const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
-  const currentPage = Math.min(page, pageCount);
-  const visibleArticles = filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+  const categoriesQuery = useQuery({
+    queryKey: queryKeys.categories,
+    queryFn: ({ signal }) => apiRequest("/categories", { signal }),
+  });
+  const filters = { page, limit: pageSize, category, search: query.trim() };
+  const postsQuery = useQuery({
+    queryKey: queryKeys.posts(filters),
+    queryFn: ({ signal }) => {
+      const params = new URLSearchParams({
+        page: String(filters.page),
+        limit: String(filters.limit),
+      });
+      if (filters.category) params.set("category", filters.category);
+      if (filters.search) params.set("search", filters.search);
+      return apiRequest(`/posts?${params}`, { signal });
+    },
+    placeholderData: keepPreviousData,
+  });
+  const categories = categoriesQuery.data || [];
+  const items = postsQuery.data?.items || [];
+  const pagination = postsQuery.data?.pagination || { total: 0, totalPages: 1 };
+  const error = categoriesQuery.error?.message || postsQuery.error?.message;
 
   function changeCategory(value) {
     setCategory(value);
@@ -36,14 +52,15 @@ export default function ArticleList() {
     <section className="section container article-list-section">
       <div className="article-toolbar">
         <div className="category-filters" aria-label="Lọc theo chuyên mục">
+          <Button onClick={() => changeCategory("")} className={`category-filter${!category ? " selected" : ""}`} aria-pressed={!category}>Tất cả</Button>
           {categories.map((item) => (
             <Button
-              key={item}
-              onClick={() => changeCategory(item)}
-              className={`category-filter${category === item ? " selected" : ""}`}
-              aria-pressed={category === item}
+              key={item.id}
+              onClick={() => changeCategory(item.slug)}
+              className={`category-filter${category === item.slug ? " selected" : ""}`}
+              aria-pressed={category === item.slug}
             >
-              {item}
+              {item.name}
             </Button>
           ))}
         </div>
@@ -59,19 +76,21 @@ export default function ArticleList() {
           }}
         />
       </div>
-      <div className="article-count">Hiển thị {visibleArticles.length} trong {filtered.length} bài viết</div>
-      {visibleArticles.length ? (
+      {error && <Alert severity="error" sx={{ mb: 2 }}>Không tải được dữ liệu: {error}</Alert>}
+      {postsQuery.isFetching && !postsQuery.isLoading && <div className="article-count">Đang cập nhật danh sách...</div>}
+      <div className="article-count">Hiển thị {items.length} trong {pagination.total} bài viết</div>
+      {items.length ? (
         <div className="news-grid article-grid">
-          {visibleArticles.map((article) => (
-            <Link className="news-card" href={`/tin-tuc/${article.slug}`} key={article.slug}>
-              <div className={`news-image ${article.imageClass}`}>
-                <span>{article.imageEmoji}</span>
-                <Chip label={article.category} size="small" />
+          {items.map((article) => (
+            <Link className="news-card" href={`/tin-tuc/${article.slug}`} key={article.id}>
+              <div className="news-image image-food">
+                {article.thumbnail_url ? <Image src={uploadUrl(article.thumbnail_url)} alt="" fill sizes="(max-width: 700px) 100vw, 33vw" unoptimized /> : <span>🩺</span>}
+                <Chip label={article.category_name} size="small" />
               </div>
               <div className="news-copy">
-                <span className="news-meta">{article.date} <i /> {article.readTime}</span>
+                <span className="news-meta">{displayDate(article.published_at)} <i /> {article.author_name || "An Tâm"}</span>
                 <h3>{article.title}</h3>
-                <p>{article.excerpt}</p>
+                <p>{article.summary}</p>
                 <span className="news-read">Đọc bài viết <ArrowForward fontSize="small" /></span>
               </div>
             </Link>
@@ -80,16 +99,16 @@ export default function ArticleList() {
       ) : (
         <div className="empty-search">
           <span>🔎</span>
-          <h2>Chưa tìm thấy bài viết phù hợp</h2>
+          <h2>{postsQuery.isError ? "Không thể tải bài viết" : "Chưa tìm thấy bài viết phù hợp"}</h2>
           <p>Hãy thử từ khóa khác hoặc chọn một chuyên mục khác.</p>
-          <Button onClick={() => { changeQuery(""); changeCategory("Tất cả"); }} className="text-button">Xóa bộ lọc</Button>
+          <Button onClick={() => { changeQuery(""); changeCategory(""); }} className="text-button">Xóa bộ lọc</Button>
         </div>
       )}
-      {filtered.length > pageSize && (
+      {pagination.totalPages > 1 && (
         <div className="pagination-wrap">
           <Pagination
-            count={pageCount}
-            page={currentPage}
+            count={pagination.totalPages}
+            page={page}
             onChange={(_, value) => setPage(value)}
             color="primary"
             aria-label="Phân trang bài viết"
