@@ -154,7 +154,7 @@ export default function Home() {
           </section>
         )}
 
-        <section className="section container">
+        {/* <section className="section container">
           <div className="section-heading">
             <div>
               <span className="section-kicker">Chăm sóc toàn diện</span>
@@ -188,9 +188,9 @@ export default function Home() {
                 );
               })}
           </div>
-        </section>
+        </section> */}
 
-        <section className="doctor-band">
+        {/* <section className="doctor-band">
           <div className="container doctor-band-inner">
             <div className="doctor-illustration" aria-hidden="true">
               <div className="doctor-orbit orbit-one" />
@@ -216,7 +216,7 @@ export default function Home() {
               <span>bác sĩ chuyên môn cao</span>
             </div>
           </div>
-        </section>
+        </section> */}
 
         <section className="section container news-section">
           <div className="section-heading">
