@@ -90,6 +90,11 @@ export default function AdminPage() {
   const [editingArticle, setEditingArticle] = useState(null);
   const [imagePreview, setImagePreview] = useState("");
   const imagePreviewObjectUrl = useRef("");
+  const [bannerDialogOpen, setBannerDialogOpen] = useState(false);
+  const [editingBanner, setEditingBanner] = useState(null);
+  const [bannerForm, setBannerForm] = useState({ title: "", linkUrl: "", sortOrder: "0", isActive: "1", file: null });
+  const [bannerPreview, setBannerPreview] = useState("");
+  const bannerPreviewObjectUrl = useRef("");
   const [categoryDialogOpen, setCategoryDialogOpen] = useState(false);
   const [newCategory, setNewCategory] = useState("");
   const [articleForm, setArticleForm] = useState({ title: "", category: "", excerpt: "", content: "", status: "draft", imageEmoji: "📰", file: null });
@@ -104,6 +109,12 @@ export default function AdminPage() {
   const postsQuery = useQuery({
     queryKey: queryKeys.adminPosts,
     queryFn: ({ signal }) => apiRequest("/admin/posts?page=1&limit=100", { token, signal }),
+    enabled: Boolean(token),
+    retry: false,
+  });
+  const bannersQuery = useQuery({
+    queryKey: queryKeys.adminBanners,
+    queryFn: ({ signal }) => apiRequest("/admin/banners", { token, signal }),
     enabled: Boolean(token),
     retry: false,
   });
@@ -141,6 +152,7 @@ export default function AdminPage() {
   });
   useEffect(() => () => {
     if (imagePreviewObjectUrl.current) URL.revokeObjectURL(imagePreviewObjectUrl.current);
+    if (bannerPreviewObjectUrl.current) URL.revokeObjectURL(bannerPreviewObjectUrl.current);
   }, []);
   const loginMutation = useMutation({
     mutationFn: (credentials) => apiRequest("/auth/login", {
@@ -164,6 +176,24 @@ export default function AdminPage() {
   const deletePostMutation = useMutation({
     mutationFn: (id) => apiRequest(`/admin/posts/${id}`, { method: "DELETE", token }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.adminPosts }),
+  });
+  const bannerMutation = useMutation({
+    mutationFn: ({ id, body }) => apiRequest(id ? `/admin/banners/${id}` : "/admin/banners", {
+      method: id ? "PUT" : "POST",
+      token,
+      body,
+    }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.adminBanners });
+      queryClient.invalidateQueries({ queryKey: queryKeys.home });
+    },
+  });
+  const deleteBannerMutation = useMutation({
+    mutationFn: (id) => apiRequest(`/admin/banners/${id}`, { method: "DELETE", token }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.adminBanners });
+      queryClient.invalidateQueries({ queryKey: queryKeys.home });
+    },
   });
   const addCategoryMutation = useMutation({
     mutationFn: (name) => apiRequest("/admin/categories", {
@@ -191,10 +221,12 @@ export default function AdminPage() {
   const appointmentTotalPages = Math.max(1, appointmentsQuery.data?.pagination.totalPages || 1);
   const departments = departmentsQuery.data ?? EMPTY_LIST;
   const news = postsQuery.data?.items ?? EMPTY_LIST;
+  const banners = bannersQuery.data ?? EMPTY_LIST;
   const categories = categoriesQuery.data ?? EMPTY_LIST;
   const role = user?.role;
   const dataError = [
     postsQuery.error,
+    bannersQuery.error,
     categoriesQuery.error,
     departmentsQuery.error,
     appointmentsQuery.error,
@@ -288,6 +320,89 @@ export default function AdminPage() {
     }
   }
 
+  function clearBannerPreview() {
+    if (bannerPreviewObjectUrl.current) {
+      URL.revokeObjectURL(bannerPreviewObjectUrl.current);
+      bannerPreviewObjectUrl.current = "";
+    }
+    setBannerPreview("");
+  }
+
+  function startCreateBanner() {
+    setEditingBanner(null);
+    clearBannerPreview();
+    setRequestError("");
+    setBannerForm({ title: "", linkUrl: "", sortOrder: String(banners.length), isActive: "1", file: null });
+    setBannerDialogOpen(true);
+  }
+
+  function startEditBanner(banner) {
+    setEditingBanner(banner);
+    clearBannerPreview();
+    setRequestError("");
+    setBannerPreview(banner.image_url ? uploadUrl(banner.image_url) : "");
+    setBannerForm({
+      title: banner.title,
+      linkUrl: banner.link_url || "",
+      sortOrder: String(banner.sort_order),
+      isActive: banner.is_active ? "1" : "0",
+      file: null,
+    });
+    setBannerDialogOpen(true);
+  }
+
+  function handleBannerImageUpload(event) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      setToast("Vui lòng chọn tệp hình ảnh.");
+      return;
+    }
+    clearBannerPreview();
+    bannerPreviewObjectUrl.current = URL.createObjectURL(file);
+    setBannerPreview(bannerPreviewObjectUrl.current);
+    setBannerForm((form) => ({ ...form, file }));
+  }
+
+  function closeBannerDialog() {
+    clearBannerPreview();
+    setBannerDialogOpen(false);
+  }
+
+  async function saveBanner(event) {
+    event.preventDefault();
+    setRequestError("");
+    if (!editingBanner && !bannerForm.file) {
+      setRequestError("Vui lòng chọn ảnh cho slide.");
+      return;
+    }
+
+    const body = new FormData();
+    body.append("title", bannerForm.title.trim());
+    body.append("link_url", bannerForm.linkUrl.trim());
+    body.append("sort_order", bannerForm.sortOrder);
+    body.append("is_active", bannerForm.isActive);
+    if (bannerForm.file) body.append("image", bannerForm.file);
+
+    try {
+      await bannerMutation.mutateAsync({ id: editingBanner?.id, body });
+      setToast(editingBanner ? "Đã cập nhật slide." : "Đã thêm slide.");
+      closeBannerDialog();
+    } catch (error) {
+      setRequestError(error.message);
+    }
+  }
+
+  async function deleteBanner(id) {
+    setRequestError("");
+    try {
+      await deleteBannerMutation.mutateAsync(id);
+      setToast("Đã xóa slide.");
+    } catch (error) {
+      setRequestError(error.message);
+    }
+  }
+
   async function addCategory(event) {
     event.preventDefault();
     const value = newCategory.trim();
@@ -343,6 +458,12 @@ export default function AdminPage() {
 
   const pendingCount = appointments.filter((item) => item.status === "pending").length;
   const confirmedCount = appointments.filter((item) => item.status === "confirmed").length;
+  const activeTabTitle = {
+    appointments: "Lịch hẹn khám",
+    news: "Quản lý bài viết",
+    categories: "Chuyên mục",
+    banners: "Quản lý slide",
+  }[activeTab];
 
   if (token && userQuery.isPending) {
     return (
@@ -396,6 +517,9 @@ export default function AdminPage() {
         <button className={`side-nav-item${activeTab === "categories" ? " selected" : ""}`} onClick={() => setActiveTab("categories")}>
           <CategoryOutlined /><span>Chuyên mục</span>
         </button>
+        <button className={`side-nav-item${activeTab === "banners" ? " selected" : ""}`} onClick={() => setActiveTab("banners")}>
+          <ImageOutlined /><span>Quản lý slide</span>
+        </button>
         <div className="sidebar-label sidebar-label-lower">HỆ THỐNG</div>
         <button className="side-nav-item" onClick={() => setToast("Thiết lập tài khoản demo.")}><SettingsOutlined /><span>Cài đặt</span></button>
         <div className="sidebar-bottom">
@@ -405,7 +529,7 @@ export default function AdminPage() {
       </aside>
       <section className="admin-main">
         <header className="admin-topbar">
-          <div className="admin-breadcrumb"><span>Quản trị</span><ChevronRight /><strong>{activeTab === "appointments" ? "Lịch hẹn khám" : activeTab === "news" ? "Quản lý bài viết" : "Chuyên mục"}</strong></div>
+          <div className="admin-breadcrumb"><span>Quản trị</span><ChevronRight /><strong>{activeTabTitle}</strong></div>
           <div className="admin-account">
             <Button className="admin-icon-button" aria-label="Thông báo"><NotificationsNoneOutlined /><i /></Button>
             <div className="account-divider" />
@@ -418,12 +542,13 @@ export default function AdminPage() {
           <div className="admin-page-heading">
             <div>
               <div className="admin-greeting">{displayDate(new Date())}</div>
-              <h1>{activeTab === "appointments" ? "Lịch hẹn khám" : activeTab === "news" ? "Quản lý bài viết" : "Chuyên mục"}</h1>
-              <p>{activeTab === "appointments" ? "Theo dõi và xử lý yêu cầu đặt lịch khám của khách hàng." : activeTab === "news" ? "Quản lý nội dung tin tức và cập nhật kiến thức sức khỏe." : "Sắp xếp nội dung theo từng chủ đề sức khỏe."}</p>
+              <h1>{activeTabTitle}</h1>
+              <p>{activeTab === "appointments" ? "Theo dõi và xử lý yêu cầu đặt lịch khám của khách hàng." : activeTab === "news" ? "Quản lý nội dung tin tức và cập nhật kiến thức sức khỏe." : activeTab === "categories" ? "Sắp xếp nội dung theo từng chủ đề sức khỏe." : "Quản lý hình ảnh hiển thị trên slide trang chủ."}</p>
             </div>
             <div className="admin-heading-actions">
               {activeTab === "news" && <Button onClick={startCreateArticle} variant="contained" startIcon={<Add />} className="button-primary">Tạo bài viết</Button>}
               {activeTab === "categories" && <Button onClick={() => setCategoryDialogOpen(true)} variant="contained" startIcon={<Add />} className="button-primary">Thêm chuyên mục</Button>}
+              {activeTab === "banners" && <Button onClick={startCreateBanner} variant="contained" startIcon={<Add />} className="button-primary">Thêm slide</Button>}
             </div>
           </div>
           <div className="admin-kpis">
@@ -438,6 +563,7 @@ export default function AdminPage() {
               <Tab value="appointments" label={<span>Lịch hẹn <em>{appointmentsQuery.isPending ? "..." : appointmentTotal}</em></span>} />
               <Tab value="news" label="Bài viết" />
               <Tab value="categories" label="Chuyên mục" />
+              <Tab value="banners" label="Slide" />
             </Tabs>
             <span className="demo-badge"><span /> Đã kết nối</span>
           </div>
@@ -465,15 +591,15 @@ export default function AdminPage() {
                     {appointmentsQuery.isPending
                       ? Array.from({ length: 5 }, (_, index) => <tr key={index}><td colSpan={6}><Skeleton variant="text" /></td></tr>)
                       : filteredAppointments.map((item) => (
-                      <tr key={item.id}>
-                        <td><strong className="appointment-id">{item.booking_code}</strong></td>
-                        <td><div className="patient-cell"><Avatar>{item.full_name.split(" ").slice(-1)[0].slice(0, 1)}</Avatar><div><strong>{item.full_name}</strong><span>{item.phone}</span></div></div></td>
-                        <td><span className="department-cell">{item.department_name}</span></td>
-                        <td><strong>{formatDate(item.appointment_date)}</strong><span className="table-subline">{item.session === "morning" ? "Buổi sáng" : "Buổi chiều"}</span></td>
-                        <td><Chip className={`status-chip ${statusClass(item.status)}`} label={<><i />{item.status === "pending" ? "Chờ xác nhận" : item.status === "confirmed" ? "Đã xác nhận" : "Đã hủy"}</>} size="small" /></td>
-                        <td><Button onClick={() => updateAppointmentStatus(item)} className={`row-action${item.status === "pending" ? " confirm-action" : ""}`}>{item.status === "pending" ? "Xác nhận" : "Đặt chờ"}</Button></td>
-                      </tr>
-                    ))}
+                        <tr key={item.id}>
+                          <td><strong className="appointment-id">{item.booking_code}</strong></td>
+                          <td><div className="patient-cell"><Avatar>{item.full_name.split(" ").slice(-1)[0].slice(0, 1)}</Avatar><div><strong>{item.full_name}</strong><span>{item.phone}</span></div></div></td>
+                          <td><span className="department-cell">{item.department_name}</span></td>
+                          <td><strong>{formatDate(item.appointment_date)}</strong><span className="table-subline">{item.session === "morning" ? "Buổi sáng" : "Buổi chiều"}</span></td>
+                          <td><Chip className={`status-chip ${statusClass(item.status)}`} label={<><i />{item.status === "pending" ? "Chờ xác nhận" : item.status === "confirmed" ? "Đã xác nhận" : "Đã hủy"}</>} size="small" /></td>
+                          <td><Button onClick={() => updateAppointmentStatus(item)} className={`row-action${item.status === "pending" ? " confirm-action" : ""}`}>{item.status === "pending" ? "Xác nhận" : "Đặt chờ"}</Button></td>
+                        </tr>
+                      ))}
                     {!appointmentsQuery.isPending && appointmentsQuery.data && !filteredAppointments.length && <tr><td colSpan={6}><div className="table-empty"><CalendarMonthOutlined /><strong>Không tìm thấy lịch hẹn</strong><span>Thử thay đổi bộ lọc để xem các đăng ký khác.</span></div></td></tr>}
                   </tbody>
                 </table>
@@ -496,15 +622,15 @@ export default function AdminPage() {
                     {postsQuery.isPending
                       ? Array.from({ length: 5 }, (_, index) => <tr key={index}><td colSpan={6}><Skeleton variant="text" /></td></tr>)
                       : filteredNews.map((item) => (
-                      <tr key={item.id}>
-                        <td><div className="news-title-cell"><span>📰</span><div><strong>{item.title}</strong><small>{item.summary}</small></div></div></td>
-                        <td><Chip label={item.category_name} className="category-chip" size="small" /></td>
-                        <td>{item.author_name}</td>
-                        <td>{displayDate(item.published_at)}</td>
-                        <td><Chip label={item.status === "published" ? "Đã xuất bản" : "Nháp"} className={`status-chip ${item.status === "published" ? "status-confirmed" : "status-pending"}`} size="small" /></td>
-                        <td><div className="table-actions"><IconButton aria-label={`Sửa ${item.title}`} onClick={() => startEditArticle(item)}><EditOutlined /></IconButton><IconButton aria-label={`Xóa ${item.title}`} onClick={() => deleteArticle(item.id)}><DeleteOutline /></IconButton></div></td>
-                      </tr>
-                    ))}
+                        <tr key={item.id}>
+                          <td><div className="news-title-cell"><span>📰</span><div><strong>{item.title}</strong><small>{item.summary}</small></div></div></td>
+                          <td><Chip label={item.category_name} className="category-chip" size="small" /></td>
+                          <td>{item.author_name}</td>
+                          <td>{displayDate(item.published_at)}</td>
+                          <td><Chip label={item.status === "published" ? "Đã xuất bản" : "Nháp"} className={`status-chip ${item.status === "published" ? "status-confirmed" : "status-pending"}`} size="small" /></td>
+                          <td><div className="table-actions"><IconButton aria-label={`Sửa ${item.title}`} onClick={() => startEditArticle(item)}><EditOutlined /></IconButton><IconButton aria-label={`Xóa ${item.title}`} onClick={() => deleteArticle(item.id)}><DeleteOutline /></IconButton></div></td>
+                        </tr>
+                      ))}
                     {!postsQuery.isPending && postsQuery.data && !filteredNews.length && <tr><td colSpan={6}><div className="table-empty"><ArticleOutlined /><strong>Không tìm thấy bài viết</strong><span>Thử từ khóa tìm kiếm khác.</span></div></td></tr>}
                   </tbody>
                 </table>
@@ -530,6 +656,35 @@ export default function AdminPage() {
               {role !== "admin" && <Alert severity="info" className="role-note">Chỉ Admin mới có quyền xóa chuyên mục.</Alert>}
             </section>
           )}
+
+          {activeTab === "banners" && (
+            <section className="admin-panel">
+              <div className="panel-heading">
+                <div><h2>Slide trang chủ <span className="panel-count">{bannersQuery.isPending ? <Skeleton width={24} /> : banners.length}</span></h2><p>Thêm ảnh và liên kết cho các banner chạy trên trang chủ.</p></div>
+                <Button onClick={startCreateBanner} variant="outlined" startIcon={<Add />}>Thêm slide</Button>
+              </div>
+              <div className="table-scroll">
+                <table className="admin-table">
+                  <thead><tr><th>ẢNH</th><th>TIÊU ĐỀ</th><th>LIÊN KẾT</th><th>THỨ TỰ</th><th>TRẠNG THÁI</th><th>THAO TÁC</th></tr></thead>
+                  <tbody>
+                    {bannersQuery.isPending
+                      ? Array.from({ length: 3 }, (_, index) => <tr key={index}><td colSpan={6}><Skeleton variant="text" /></td></tr>)
+                      : banners.map((banner) => (
+                        <tr key={banner.id}>
+                          <td>{banner.image_url && <Image className="banner-thumbnail" src={uploadUrl(banner.image_url)} alt={banner.title} width={80} height={48} unoptimized />}</td>
+                          <td><strong>{banner.title}</strong></td>
+                          <td>{banner.link_url || "—"}</td>
+                          <td>{banner.sort_order}</td>
+                          <td><Chip label={banner.is_active ? "Đang hiển thị" : "Đã ẩn"} className={`status-chip ${banner.is_active ? "status-confirmed" : "status-pending"}`} size="small" /></td>
+                          <td><div className="table-actions"><IconButton aria-label={`Sửa slide ${banner.title}`} onClick={() => startEditBanner(banner)}><EditOutlined /></IconButton><IconButton aria-label={`Xóa slide ${banner.title}`} onClick={() => deleteBanner(banner.id)}><DeleteOutline /></IconButton></div></td>
+                        </tr>
+                      ))}
+                    {!bannersQuery.isPending && bannersQuery.data && !banners.length && <tr><td colSpan={6}><div className="table-empty"><ImageOutlined /><strong>Chưa có slide nào</strong><span>Thêm slide để hiển thị ảnh trên trang chủ.</span></div></td></tr>}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          )}
           <div className="admin-footer-note">© 2020 Trung tâm Y tế huyện Hương Sơn CMS <span>•</span> Dữ liệu được đồng bộ từ hệ thống.</div>
         </div>
       </section>
@@ -551,6 +706,30 @@ export default function AdminPage() {
             <FormControl fullWidth><InputLabel id="publish-status-label">Trạng thái</InputLabel><Select labelId="publish-status-label" label="Trạng thái" value={articleForm.status} onChange={(event) => setArticleForm((form) => ({ ...form, status: event.target.value }))}><MenuItem value="draft">Nháp</MenuItem><MenuItem value="published">Xuất bản</MenuItem></Select></FormControl>
           </DialogContent>
           <DialogActions className="admin-dialog-actions"><Button onClick={closeArticleDialog}>Hủy</Button><Button type="submit" variant="contained" className="button-primary">{editingArticle ? "Lưu thay đổi" : articleForm.status === "draft" ? "Lưu bản nháp" : "Xuất bản"}</Button></DialogActions>
+        </form>
+      </Dialog>
+      <Dialog open={bannerDialogOpen} onClose={closeBannerDialog} fullWidth maxWidth="sm">
+        <form onSubmit={saveBanner}>
+          <DialogTitle className="admin-dialog-title">{editingBanner ? "Chỉnh sửa slide" : "Thêm slide"}<IconButton onClick={closeBannerDialog} aria-label="Đóng"><Close /></IconButton></DialogTitle>
+          <DialogContent className="admin-dialog-content">
+            {requestError && <Alert severity="error">{requestError}</Alert>}
+            <TextField autoFocus label="Tiêu đề slide" value={bannerForm.title} onChange={(event) => setBannerForm((form) => ({ ...form, title: event.target.value }))} required fullWidth />
+            <TextField label="Đường dẫn khi nhấn (không bắt buộc)" value={bannerForm.linkUrl} onChange={(event) => setBannerForm((form) => ({ ...form, linkUrl: event.target.value }))} fullWidth />
+            <TextField label="Thứ tự hiển thị" type="number" value={bannerForm.sortOrder} onChange={(event) => setBannerForm((form) => ({ ...form, sortOrder: event.target.value }))} inputProps={{ min: 0 }} required fullWidth />
+            <FormControl fullWidth>
+              <InputLabel id="banner-status-label">Trạng thái</InputLabel>
+              <Select labelId="banner-status-label" label="Trạng thái" value={bannerForm.isActive} onChange={(event) => setBannerForm((form) => ({ ...form, isActive: event.target.value }))}>
+                <MenuItem value="1">Đang hiển thị</MenuItem>
+                <MenuItem value="0">Đã ẩn</MenuItem>
+              </Select>
+            </FormControl>
+            <div className="admin-image-upload">
+              <div className="admin-image-upload-controls"><ImageOutlined /><div><strong>Ảnh slide</strong><span>{bannerForm.file || editingBanner?.image_url ? "Đã chọn hình ảnh" : "PNG, JPG, WEBP hoặc GIF"}</span></div><Button component="label" variant="outlined">Tải ảnh lên<input hidden type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={handleBannerImageUpload} /></Button></div>
+              {bannerPreview && <Image className="admin-image-preview" src={bannerPreview} alt="Xem trước ảnh slide" width={240} height={150} unoptimized />}
+            </div>
+            {!editingBanner && <p className="admin-image-required">Cần chọn ảnh trước khi thêm slide.</p>}
+          </DialogContent>
+          <DialogActions className="admin-dialog-actions"><Button onClick={closeBannerDialog}>Hủy</Button><Button type="submit" variant="contained" className="button-primary">{editingBanner ? "Lưu thay đổi" : "Thêm slide"}</Button></DialogActions>
         </form>
       </Dialog>
       <Dialog open={categoryDialogOpen} onClose={() => setCategoryDialogOpen(false)} fullWidth maxWidth="xs">

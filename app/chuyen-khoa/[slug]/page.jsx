@@ -6,15 +6,15 @@ import SiteFooter from "../../../components/site-footer";
 import SiteHeader from "../../../components/site-header";
 
 const specialties = [
-  { slug: "khoa-duoc", title: "Khoa Dược", imageUrl: "" },
-  { slug: "khoa-nhiet-doi", title: "Khoa Nhiệt đới", imageUrl: "" },
-  { slug: "khoa-ngoai", title: "Khoa Ngoại", imageUrl: "" },
-  { slug: "khoa-san", title: "Khoa Sản", imageUrl: "" },
-  { slug: "khoa-3-ck", title: "Khoa 3 CK", imageUrl: "" },
-  { slug: "khoa-hssc-nhi", title: "Khoa HSSC - Nhi", imageUrl: "" },
-  { slug: "khoa-noi", title: "Khoa Nội", imageUrl: "" },
-  { slug: "khoa-yhct", title: "Khoa YHCT", imageUrl: "" },
-  { slug: "khoa-can-lam-sang", title: "Khoa Cận lâm sàng", imageUrl: "" },
+  { slug: "khoa-duoc", title: "Khoa Dược", imageUrl: "/quyen-bo-truong-nguyen-thanh-long-kiem-tra-cong-tac-y-te-tai-ha-tinh1602767625.webp" },
+  { slug: "khoa-nhiet-doi", title: "Khoa Nhiệt đới", imageUrl: "/quyen-bo-truong-nguyen-thanh-long-kiem-tra-cong-tac-y-te-tai-ha-tinh1602767625.webp" },
+  { slug: "khoa-ngoai", title: "Khoa Ngoại", imageUrl: "/quyen-bo-truong-nguyen-thanh-long-kiem-tra-cong-tac-y-te-tai-ha-tinh1602767625.webp" },
+  { slug: "khoa-san", title: "Khoa Sản", imageUrl: "/quyen-bo-truong-nguyen-thanh-long-kiem-tra-cong-tac-y-te-tai-ha-tinh1602767625.webp" },
+  { slug: "khoa-3-ck", title: "Khoa 3 CK", imageUrl: "/quyen-bo-truong-nguyen-thanh-long-kiem-tra-cong-tac-y-te-tai-ha-tinh1602767625.webp" },
+  { slug: "khoa-hssc-nhi", title: "Khoa HSSC - Nhi", imageUrl: "/quyen-bo-truong-nguyen-thanh-long-kiem-tra-cong-tac-y-te-tai-ha-tinh1602767625.webp" },
+  { slug: "khoa-noi", title: "Khoa Nội", imageUrl: "/quyen-bo-truong-nguyen-thanh-long-kiem-tra-cong-tac-y-te-tai-ha-tinh1602767625.webp" },
+  { slug: "khoa-yhct", title: "Khoa YHCT", imageUrl: "/quyen-bo-truong-nguyen-thanh-long-kiem-tra-cong-tac-y-te-tai-ha-tinh1602767625.webp" },
+  { slug: "khoa-can-lam-sang", title: "Khoa Cận lâm sàng", imageUrl: "/quyen-bo-truong-nguyen-thanh-long-kiem-tra-cong-tac-y-te-tai-ha-tinh1602767625.webp" },
 ];
 
 const specialtyBySlug = Object.fromEntries(
