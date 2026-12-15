@@ -135,7 +135,7 @@ export default function AppointmentForm() {
             {createAppointment.isPending ? "Đang gửi..." : "Gửi yêu cầu"}
           </Button>
         </div>
-        <p className="form-privacy">Thông tin đặt lịch sẽ được gửi an toàn đến hệ thống của An Tâm để nhân viên xác nhận.</p>
+        <p className="form-privacy">Thông tin đặt lịch sẽ được gửi an toàn đến hệ thống của Trung tâm Y tế huyện Hương Sơn để nhân viên xác nhận.</p>
       </form>
 
       <form className="booking-form" onSubmit={lookupAppointment} style={{ marginTop: 32, paddingTop: 24, borderTop: "1px solid #e8efec" }}>

@@ -14,7 +14,6 @@ import {
   Close,
   DeleteOutlineOutlined as DeleteOutline,
   EditOutlined,
-  Favorite,
   FilterList,
   ImageOutlined,
   MenuBookOutlined,
@@ -384,8 +383,8 @@ export default function AdminPage() {
     <main className="admin-shell">
       <aside className="admin-sidebar">
         <Link href="/" className="brand admin-brand">
-          <span className="brand-symbol"><Favorite /></span>
-          <span className="brand-name">an tâm<span>.</span><small>TRUNG TÂM Y KHOA</small></span>
+          <Image className="brand-logo" src="/logo.png" alt="" width={40} height={40} />
+          <span className="brand-name">TRUNG TÂM Y TẾ<small>HUYỆN HƯƠNG SƠN</small></span>
         </Link>
         <div className="sidebar-label">KHÔNG GIAN LÀM VIỆC</div>
         <button className={`side-nav-item${activeTab === "appointments" ? " selected" : ""}`} onClick={() => setActiveTab("appointments")}>
@@ -531,7 +530,7 @@ export default function AdminPage() {
               {role !== "admin" && <Alert severity="info" className="role-note">Chỉ Admin mới có quyền xóa chuyên mục.</Alert>}
             </section>
           )}
-          <div className="admin-footer-note">© 2026 An Tâm CMS <span>•</span> Dữ liệu được đồng bộ từ hệ thống.</div>
+          <div className="admin-footer-note">© 2020 Trung tâm Y tế huyện Hương Sơn CMS <span>•</span> Dữ liệu được đồng bộ từ hệ thống.</div>
         </div>
       </section>
 

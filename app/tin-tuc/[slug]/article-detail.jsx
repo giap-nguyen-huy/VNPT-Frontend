@@ -22,7 +22,7 @@ export default function ArticleDetail({ post, related }) {
           <p className="detail-excerpt">{post.summary}</p>
           <div className="article-byline">
             <div className="author-avatar">AT</div>
-            <div><strong>{post.author_name || "Ban biên tập An Tâm"}</strong><span>{displayDate(post.published_at)} · {post.view_count || 0} lượt xem</span></div>
+            <div><strong>{post.author_name || "Ban biên tập Trung tâm Y tế huyện Hương Sơn"}</strong><span>{displayDate(post.published_at)} · {post.view_count || 0} lượt xem</span></div>
             <div className="detail-actions">
               <Button aria-label="Lưu bài viết"><BookmarkBorder /></Button>
               <Button aria-label="Chia sẻ bài viết" onClick={() => navigator.share?.({ title: post.title, url: window.location.href })}><ShareOutlined /></Button>
@@ -33,7 +33,7 @@ export default function ArticleDetail({ post, related }) {
         <div className="article-body">
           <div className="article-notice"><strong>Lưu ý:</strong> Nội dung dưới đây chỉ mang tính tham khảo và không thay thế cho chẩn đoán hoặc tư vấn y khoa trực tiếp.</div>
           {paragraphs.map((paragraph, index) => <p key={`${index}-${paragraph.slice(0, 20)}`}>{paragraph}</p>)}
-          <div className="article-signoff">An Tâm luôn sẵn sàng đồng hành cùng bạn trên hành trình chăm sóc sức khỏe.</div>
+          <div className="article-signoff">Trung tâm Y tế huyện Hương Sơn luôn đồng hành cùng bạn trên hành trình chăm sóc sức khỏe.</div>
         </div>
       </article>
       <div className="back-to-news">

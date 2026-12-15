@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { Favorite, LocationOnOutlined, PhoneInTalkOutlined } from "@mui/icons-material";
+import Image from "next/image";
+import { EmailOutlined, LocationOnOutlined, PhoneInTalkOutlined } from "@mui/icons-material";
 
 export default function SiteFooter() {
   return (
@@ -9,12 +10,13 @@ export default function SiteFooter() {
       <div className="container footer-main">
         <div className="footer-about">
           <Link href="/" className="brand footer-brand">
-            <span className="brand-symbol"><Favorite /></span>
-            <span className="brand-name">an tâm<span>.</span><small>TRUNG TÂM Y KHOA</small></span>
+            <Image className="brand-logo" src="/logo.png" alt="" width={45} height={45} />
+            <span className="brand-name">TRUNG TÂM Y TẾ<small>HUYỆN HƯƠNG SƠN</small></span>
           </Link>
           <p>Chăm sóc sức khỏe bằng sự tận tâm, kiến thức y khoa và trái tim luôn lắng nghe.</p>
-          <div className="footer-contact"><LocationOnOutlined /> 25 Nguyễn Du, Hai Bà Trưng, Hà Nội</div>
-          <div className="footer-contact"><PhoneInTalkOutlined /> 1900 1234</div>
+          <div className="footer-contact"><LocationOnOutlined /> Tổ dân phố 2, Thị trấn Phố Châu, Hương Sơn, Hà Tĩnh</div>
+          <div className="footer-contact"><PhoneInTalkOutlined /><a href="tel:02393875446">02393 875 446</a></div>
+          <div className="footer-contact"><EmailOutlined /><a href="mailto:bvdkhuongson@gmail.com">bvdkhuongson@gmail.com</a></div>
         </div>
         <div className="footer-column">
           <h3>Khám và điều trị</h3>
@@ -34,10 +36,17 @@ export default function SiteFooter() {
           <p>Thứ 7 <strong>7:30 – 12:00</strong></p>
           <p>Chủ nhật <strong>Nghỉ</strong></p>
         </div>
+        <div className="footer-stats">
+          <h3>Thống kê truy cập</h3>
+          <p><span>Tổng truy cập</span><strong>702.127</strong></p>
+          <p><span>Số lượt truy cập hôm qua</span><strong>103</strong></p>
+          <p><span>Đang online</span><strong>2.122</strong></p>
+          <a href="https://www.facebook.com/Benhvienhuongson/" target="_blank" rel="noreferrer">BVĐK Hương Sơn</a>
+        </div>
       </div>
       <div className="footer-bottom">
         <div className="container footer-bottom-inner">
-          <span>© 2026 Trung tâm Y khoa An Tâm. Vì sức khỏe cộng đồng.</span>
+          <span>© 2020 Trung tâm Y tế huyện Hương Sơn</span>
           <span>Thông tin trên website chỉ mang tính tham khảo.</span>
         </div>
       </div>

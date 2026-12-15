@@ -20,13 +20,13 @@ export default function BookingIntro() {
       <div className="breadcrumb"><Link href="/">Trang chủ</Link><span>/</span><strong>Đặt lịch khám</strong></div>
       <span className="section-kicker">Đặt lịch trực tuyến</span>
       <h1>Chăm sóc sức khỏe<br /><span>bắt đầu từ hôm nay.</span></h1>
-      <p>Chọn thời gian phù hợp, phần còn lại hãy để đội ngũ An Tâm đồng hành cùng bạn.</p>
+      <p>Chọn thời gian phù hợp, phần còn lại hãy để đội ngũ Trung tâm Y tế huyện Hương Sơn đồng hành cùng bạn.</p>
       <ul className="booking-benefits">
         {benefits.map((benefit) => <li key={benefit}><CheckCircleOutline />{benefit}</li>)}
       </ul>
       <div className="booking-callout">
         <span><PhoneInTalkOutlined /></span>
-        <div><small>Cần hỗ trợ đặt lịch?</small><a href="tel:19001234">1900 1234</a></div>
+        <div><small>Cần hỗ trợ đặt lịch?</small><a href="tel:02393875446">02393 875 446</a></div>
         <span className="booking-call-hours">7:30 – 17:00</span>
       </div>
       <div className="booking-trust"><VerifiedOutlined /><span><strong>Đội ngũ y tế chuyên môn</strong><small>Luôn lắng nghe và chăm sóc bạn</small></span><FavoriteBorder /></div>

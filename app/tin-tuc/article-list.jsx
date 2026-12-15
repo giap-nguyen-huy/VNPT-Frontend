@@ -110,7 +110,7 @@ export default function ArticleList() {
                 <Chip label={article.category_name} size="small" />
               </div>
               <div className="news-copy">
-                <span className="news-meta">{displayDate(article.published_at)} <i /> {article.author_name || "An Tâm"}</span>
+                <span className="news-meta">{displayDate(article.published_at)} <i /> {article.author_name || "Trung tâm Y tế huyện Hương Sơn"}</span>
                 <h3>{article.title}</h3>
                 <p>{article.summary}</p>
                 <span className="news-read">Đọc bài viết <ArrowForward fontSize="small" /></span>

@@ -50,7 +50,7 @@ export default function SiteHeader() {
             <strong>ĐƯỜNG DÂY NÓNG</strong>
             <a href="tel:19009095">BỘ Y TẾ: 19009095</a>
             <a href="tel:0965341616">SỞ Y TẾ HÀ TĨNH: 0965.341.616</a>
-            <a href="tel:0965151616">TTYT HƯƠNG SƠN: 0965.151.616</a>
+            <a href="tel:02393875446">TTYT HƯƠNG SƠN: 02393 875 446</a>
             <a href="tel:0948758789">GIÁM ĐỐC TRUNG TÂM: 0948.758.789</a>
           </div>
         </div>

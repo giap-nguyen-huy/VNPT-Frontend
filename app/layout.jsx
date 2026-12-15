@@ -14,11 +14,11 @@ const geistMono = Geist_Mono({
 
 export const metadata = {
   title: {
-    default: "An Tâm | Chăm sóc sức khỏe tận tâm",
-    template: "%s | An Tâm",
+    default: "Trung tâm Y tế huyện Hương Sơn",
+    template: "%s | Trung tâm Y tế huyện Hương Sơn",
   },
   description:
-    "Trung tâm Y khoa An Tâm đồng hành cùng bạn với đội ngũ bác sĩ tận tâm, kiến thức sức khỏe hữu ích và dịch vụ đặt lịch khám thuận tiện.",
+    "Trung tâm Y tế huyện Hương Sơn cung cấp thông tin y tế, kiến thức sức khỏe và dịch vụ đặt lịch khám trực tuyến.",
 };
 
 export default function RootLayout({ children }) {

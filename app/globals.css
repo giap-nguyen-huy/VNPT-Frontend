@@ -49,6 +49,7 @@ button, input, textarea, select { font: inherit; }
 .brand { display: inline-flex; align-items: center; gap: 9px; flex-shrink: 0; }
 .brand-symbol { display: grid; width: 39px; height: 39px; place-items: center; border-radius: 12px; background: var(--teal); color: #fff; }
 .brand-symbol svg { font-size: 23px; }
+.brand-logo { flex: 0 0 auto; border-radius: 50%; object-fit: contain; }
 .brand-name { color: #1f3531; font-size: 22px; font-weight: 800; letter-spacing: -.06em; line-height: .95; }
 .brand-name > span { color: var(--teal); }
 .brand-name small { display: block; margin-top: 6px; color: #87938f; font-size: 7px; font-weight: 700; letter-spacing: .16em; }
@@ -195,19 +196,22 @@ button, input, textarea, select { font: inherit; }
 .cta-card .button-primary { flex-shrink: 0; }
 
 .site-footer { background: #153a35; color: #e7f1ed; }
-.footer-main { display: grid; grid-template-columns: 1.5fr 1fr 1fr 1.2fr; gap: 55px; padding-top: 54px; padding-bottom: 48px; }
-.footer-brand .brand-symbol { background: #fff; color: var(--teal); }
-.footer-brand .brand-name { color: #fff; }
-.footer-brand .brand-name small { color: #a8c1b9; }
+.footer-main { display: grid; grid-template-columns: 1.5fr 1fr 1fr 1.2fr 1.3fr; gap: 34px; padding-top: 54px; padding-bottom: 48px; }
+.footer-brand .brand-name { color: #fff; font-size: 15px; letter-spacing: -.03em; }
+.footer-brand .brand-name small { color: #a8c1b9; font-size: 8px; letter-spacing: .1em; }
 .footer-about > p { max-width: 285px; margin: 17px 0; color: #b2c7c0; font-size: 10px; line-height: 1.8; }
 .footer-contact { display: flex; align-items: center; gap: 8px; margin-top: 10px; color: #b9cec7; font-size: 10px; }
 .footer-contact svg { color: #72c3aa; font-size: 15px; }
-.footer-column, .footer-hours { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
-.footer-column h3, .footer-hours h3 { margin: 4px 0 5px; color: #fff; font-size: 12px; }
-.footer-column a, .footer-hours p { margin: 0; color: #b2c7c0; font-size: 10px; transition: color .2s; }
-.footer-column a:hover { color: #fff; }
+.footer-contact a { color: inherit; }
+.footer-contact a:hover { color: #fff; }
+.footer-column, .footer-hours, .footer-stats { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+.footer-column h3, .footer-hours h3, .footer-stats h3 { margin: 4px 0 5px; color: #fff; font-size: 12px; }
+.footer-column a, .footer-hours p, .footer-stats p { margin: 0; color: #b2c7c0; font-size: 10px; transition: color .2s; }
+.footer-column a:hover, .footer-stats a:hover { color: #fff; }
 .footer-hours p { display: flex; width: 100%; justify-content: space-between; gap: 15px; }
-.footer-hours p strong { color: #d9e9e3; font-weight: 600; }
+.footer-hours p strong, .footer-stats p strong { color: #d9e9e3; font-weight: 600; }
+.footer-stats p { display: flex; width: 100%; justify-content: space-between; gap: 10px; }
+.footer-stats a { color: #b2c7c0; font-size: 10px; }
 .footer-bottom { border-top: 1px solid #ffffff1a; }
 .footer-bottom-inner { display: flex; min-height: 47px; align-items: center; justify-content: space-between; gap: 16px; color: #9db8af; font-size: 9px; }
 
@@ -394,9 +398,9 @@ button, input, textarea, select { font: inherit; }
 .admin-shell { display: flex; min-height: 100vh; background: #f6f8f9; color: #263a36; }
 .admin-sidebar { position: sticky; top: 0; display: flex; width: 235px; height: 100vh; flex-shrink: 0; flex-direction: column; padding: 24px 15px 15px; border-right: 1px solid #e9eef0; background: #fff; }
 .admin-brand { margin: 0 0 44px 7px; }
-.admin-brand .brand-symbol { width: 35px; height: 35px; }
-.admin-brand .brand-symbol svg { font-size: 20px; }
-.admin-brand .brand-name { font-size: 20px; }
+.admin-brand .brand-logo { width: 35px; height: 35px; }
+.admin-brand .brand-name { font-size: 11px; letter-spacing: 0; }
+.admin-brand .brand-name small { font-size: 7px; letter-spacing: .08em; white-space: nowrap; }
 .sidebar-label { padding: 0 9px; color: #a0aaa7; font-size: 8px; font-weight: 800; letter-spacing: .12em; }
 .side-nav-item { display: flex; width: 100%; min-height: 42px; align-items: center; gap: 11px; margin-top: 6px; padding: 0 10px; border: 0; border-radius: 8px; background: transparent; color: #6b7975; cursor: pointer; font-size: 10px; text-align: left; transition: background .16s, color .16s; }
 .side-nav-item > svg { font-size: 17px; }
