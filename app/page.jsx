@@ -2,8 +2,11 @@
 
 import Link from "next/link";
 import Image from "next/image";
+import { useEffect, useState } from "react";
 import {
+  ArrowBackIosNew,
   ArrowForward,
+  ArrowForwardIos,
   FavoriteBorder,
   HealthAndSafetyOutlined,
   LocalHospitalOutlined,
@@ -12,7 +15,7 @@ import {
   ScheduleOutlined,
   VerifiedOutlined,
 } from "@mui/icons-material";
-import { Alert, Button, Chip, Skeleton } from "@mui/material";
+import { Alert, Button, Chip, IconButton, Skeleton } from "@mui/material";
 import { useQuery } from "@tanstack/react-query";
 import SiteFooter from "../components/site-footer";
 import SiteHeader from "../components/site-header";
@@ -54,102 +57,102 @@ export default function Home() {
   const home = homeQuery.data;
   const departments = home?.departments || [];
   const featuredPosts = home?.featuredPosts || [];
-  const banner = home?.banners?.[0];
+  const banners = home?.banners || [];
+  const [activeBannerIndex, setActiveBannerIndex] = useState(0);
+  const [isBannerPaused, setIsBannerPaused] = useState(false);
+
+  useEffect(() => {
+    if (banners.length < 2 || isBannerPaused) return undefined;
+
+    const intervalId = window.setInterval(() => {
+      setActiveBannerIndex((index) => (index + 1) % banners.length);
+    }, 5000);
+
+    return () => window.clearInterval(intervalId);
+  }, [banners.length, isBannerPaused]);
+
+  const currentBannerIndex = banners.length ? activeBannerIndex % banners.length : 0;
+  const activeBanner = banners[currentBannerIndex];
+  const bannerSlideContent = activeBanner && (
+    <>
+      <Image
+        src={uploadUrl(activeBanner.image_url)}
+        alt=""
+        fill
+        sizes="(max-width: 760px) 100vw, 1160px"
+        unoptimized
+        priority={currentBannerIndex === 0}
+      />
+      <div className="event-banner-copy">
+        <span>SỰ KIỆN NỔI BẬT</span>
+        <h3>{activeBanner.title}</h3>
+        {activeBanner.link_url && <strong>Xem chi tiết <ArrowForward fontSize="small" /></strong>}
+      </div>
+    </>
+  );
 
   return (
     <>
       <SiteHeader />
       <main>
-        <section className="hero">
-          {homeQuery.isPending
-            ? <Skeleton variant="rectangular" className="hero-image" aria-hidden="true" sx={{ backgroundImage: "none", backgroundColor: "#dfe9e5" }} />
-            : <div className="hero-image" aria-hidden="true" style={banner?.image_url ? { backgroundImage: `url("${uploadUrl(banner.image_url)}")` } : undefined} />}
-          <div className="hero-wash" aria-hidden="true" />
-          <div className="container hero-content">
-            <Chip
-              className="eyebrow-chip"
-              icon={<VerifiedOutlined />}
-              label="Chăm sóc tận tâm · Chuẩn y khoa"
-            />
-            <h1>
-              {homeQuery.isPending ? (
-                <>
-                  <Skeleton variant="text" width="80%" height={66} />
-                  <Skeleton variant="text" width="90%" height={66} />
-                </>
-              ) : (
-                <>
-                  {banner?.title || "Sức khỏe của bạn,"}
-                  <br />
-                  {!banner?.title && <span>niềm vui của chúng tôi.</span>}
-                </>
-              )}
-            </h1>
-            <p>
-              Kiến thức y khoa chính xác, đội ngũ bác sĩ tận tâm và dịch vụ chăm
-              sóc sức khỏe luôn bên bạn.
-            </p>
-            <div className="hero-actions">
-              <Button
-                component={Link}
-                href={banner?.link_url || "/dat-lich-kham"}
-                variant="contained"
-                endIcon={<ArrowForward />}
-                className="button-primary"
+        {(homeQuery.isPending || banners.length > 0) && (
+          <section className="section container event-banner-section">
+            {homeQuery.isPending ? (
+              <Skeleton variant="rounded" className="event-banner-skeleton" />
+            ) : activeBanner && (
+              <div
+                className="event-banner-carousel"
+                role="region"
+                aria-roledescription="carousel"
+                aria-label="Banner sự kiện"
+                onMouseEnter={() => setIsBannerPaused(true)}
+                onMouseLeave={() => setIsBannerPaused(false)}
+                onFocus={() => setIsBannerPaused(true)}
+                onBlur={(event) => {
+                  if (!event.currentTarget.contains(event.relatedTarget)) setIsBannerPaused(false);
+                }}
               >
-                Đặt lịch khám
-              </Button>
-              <a className="hero-phone" href="tel:19001234">
-                <span className="phone-icon">
-                  <PhoneInTalkOutlined fontSize="small" />
-                </span>
-                <span>
-                  <small>Tư vấn miễn phí</small>
-                  <strong>1900 1234</strong>
-                </span>
-              </a>
-            </div>
-            <div className="hero-proof">
-              <div className="proof-avatars" aria-hidden="true">
-                <span>👩🏻‍⚕️</span>
-                <span>👨🏻‍⚕️</span>
-                <span>👩🏽‍⚕️</span>
+                {activeBanner.link_url ? (
+                  <Link href={activeBanner.link_url} className="event-banner-slide" aria-label={activeBanner.title}>
+                    {bannerSlideContent}
+                  </Link>
+                ) : (
+                  <div className="event-banner-slide">{bannerSlideContent}</div>
+                )}
+                {banners.length > 1 && (
+                  <>
+                    <IconButton
+                      className="event-banner-arrow previous"
+                      aria-label="Banner trước"
+                      onClick={() => setActiveBannerIndex((currentBannerIndex - 1 + banners.length) % banners.length)}
+                    >
+                      <ArrowBackIosNew />
+                    </IconButton>
+                    <IconButton
+                      className="event-banner-arrow next"
+                      aria-label="Banner tiếp theo"
+                      onClick={() => setActiveBannerIndex((currentBannerIndex + 1) % banners.length)}
+                    >
+                      <ArrowForwardIos />
+                    </IconButton>
+                    <div className="event-banner-dots" aria-label="Chọn banner">
+                      {banners.map((item, index) => (
+                        <button
+                          key={item.id}
+                          type="button"
+                          className={index === currentBannerIndex ? "active" : ""}
+                          aria-label={`Hiển thị banner ${index + 1}`}
+                          aria-current={index === currentBannerIndex ? "true" : undefined}
+                          onClick={() => setActiveBannerIndex(index)}
+                        />
+                      ))}
+                    </div>
+                  </>
+                )}
               </div>
-              <div>
-                <strong>Được tin chọn bởi 20.000+ gia đình</strong>
-                <div className="proof-stars">★★★★★ <span>4.9/5 đánh giá</span></div>
-              </div>
-            </div>
-          </div>
-          <div className="hero-appointment-card">
-            <span className="appointment-card-icon"><ScheduleOutlined /></span>
-            <div>
-              <strong>Đặt lịch nhanh chóng</strong>
-              <span>Chọn giờ khám phù hợp với bạn</span>
-            </div>
-            <Button component={Link} href="/dat-lich-kham" aria-label="Đặt lịch khám">
-              <ArrowForward />
-            </Button>
-          </div>
-        </section>
-
-        <section className="trust-strip">
-          <div className="container trust-grid">
-            <div className="trust-item">
-              <strong>15+</strong><span>Năm kinh nghiệm</span>
-            </div>
-            <div className="trust-item">
-              <strong>120+</strong><span>Bác sĩ chuyên khoa</span>
-            </div>
-            <div className="trust-item">
-              <strong>20.000+</strong><span>Lượt khám mỗi năm</span>
-            </div>
-            <div className="trust-note">
-              <VerifiedOutlined />
-              <span>Chất lượng chăm sóc được đặt lên hàng đầu</span>
-            </div>
-          </div>
-        </section>
+            )}
+          </section>
+        )}
 
         <section className="section container">
           <div className="section-heading">

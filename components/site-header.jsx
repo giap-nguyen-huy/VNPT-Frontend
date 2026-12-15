@@ -4,7 +4,6 @@ import Link from "next/link";
 import Image from "next/image";
 import {
   ArrowForward,
-  Favorite,
   KeyboardArrowDown,
 } from "@mui/icons-material";
 import { Button, Skeleton } from "@mui/material";
@@ -57,10 +56,6 @@ export default function SiteHeader() {
         </div>
       </div>
       <div className="container nav-row">
-        <Link href="/" className="brand" aria-label="An Tâm - Trang chủ">
-          <span className="brand-symbol"><Favorite /></span>
-          <span className="brand-name">an tâm<span>.</span><small>TRUNG TÂM Y KHOA</small></span>
-        </Link>
         <nav className="main-nav" aria-label="Điều hướng chính" aria-busy={homeQuery.isPending}>
           {homeQuery.isPending ? (
             <div className="nav-loading" aria-label="Đang tải menu">
