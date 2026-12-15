@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import SiteFooter from "../../components/site-footer";
 import SiteHeader from "../../components/site-header";
 import ArticleList from "./article-list";
@@ -22,7 +23,9 @@ export default function NewsPage() {
             <div className="breadcrumb"><Link href="/">Trang chủ</Link><span>/</span><strong>Tin tức sức khỏe</strong></div>
           </div>
         </section>
-        <ArticleList />
+        <Suspense fallback={<div className="section container article-list-section" aria-busy="true">Đang tải tin tức...</div>}>
+          <ArticleList />
+        </Suspense>
       </main>
       <SiteFooter />
     </>

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { Alert, Button, Chip, InputAdornment, Pagination, Skeleton, TextField } from "@mui/material";
 import { ArrowForward, Search } from "@mui/icons-material";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
@@ -12,7 +13,8 @@ import { queryKeys } from "../../lib/query-keys";
 const pageSize = 6;
 
 export default function ArticleList() {
-  const [category, setCategory] = useState("");
+  const searchParams = useSearchParams();
+  const [category, setCategory] = useState(searchParams.get("category") || "");
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
   const categoriesQuery = useQuery({
