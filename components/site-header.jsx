@@ -31,7 +31,7 @@ export default function SiteHeader() {
     <header className="site-header">
       <div className="topline">
         <div className="container topline-inner">
-          <div className="topline-brand">
+          <Link href="/" className="topline-brand" aria-label="Trang chủ Trung tâm Y tế huyện Hương Sơn">
             <Image
               src="/logo.png"
               alt="Logo Trung tâm Y tế huyện Hương Sơn"
@@ -41,7 +41,7 @@ export default function SiteHeader() {
               priority
             />
             <strong>TRUNG TÂM Y TẾ<br />HUYỆN HƯƠNG SƠN</strong>
-          </div>
+          </Link>
           <div className="topline-slogan">
             <strong>ĐỔI MỚI TOÀN DIỆN - PHÁT TRIỂN BỀN VỮNG</strong>
             <strong>HÀI LÒNG NGƯỜI BỆNH</strong>
