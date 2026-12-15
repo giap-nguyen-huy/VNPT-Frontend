@@ -8,6 +8,7 @@ import {
   InputLabel,
   MenuItem,
   Select,
+  Skeleton,
   TextField,
 } from "@mui/material";
 import { ArrowForward, CheckCircle, ScheduleOutlined } from "@mui/icons-material";
@@ -106,13 +107,17 @@ export default function AppointmentForm() {
           <TextField name="date_of_birth" label="Ngày sinh" type="date" fullWidth slotProps={{ inputLabel: { shrink: true } }} />
         </div>
         <TextField name="national_id" label="Số CCCD/CMND (nếu không nhập ngày sinh)" fullWidth />
-        <FormControl fullWidth required>
-          <InputLabel id="department-label">Chuyên khoa</InputLabel>
-          <Select labelId="department-label" label="Chuyên khoa" value={department} onChange={(event) => setDepartment(event.target.value)}>
-            {departments.map((item) => <MenuItem value={String(item.id)} key={item.id}>{item.name}</MenuItem>)}
-          </Select>
-          {!departmentsQuery.isLoading && departments.length === 0 && <span className="form-privacy">Hiện chưa có chuyên khoa nhận đặt lịch.</span>}
-        </FormControl>
+        {departmentsQuery.isPending ? (
+          <Skeleton variant="rounded" height={56} aria-label="Đang tải chuyên khoa" />
+        ) : (
+          <FormControl fullWidth required>
+            <InputLabel id="department-label">Chuyên khoa</InputLabel>
+            <Select labelId="department-label" label="Chuyên khoa" value={department} onChange={(event) => setDepartment(event.target.value)}>
+              {departments.map((item) => <MenuItem value={String(item.id)} key={item.id}>{item.name}</MenuItem>)}
+            </Select>
+            {!departmentsQuery.isError && departments.length === 0 && <span className="form-privacy">Hiện chưa có chuyên khoa nhận đặt lịch.</span>}
+          </FormControl>
+        )}
         <div className="form-two-col">
           <TextField name="appointment_date" label="Ngày khám mong muốn" type="date" required fullWidth slotProps={{ inputLabel: { shrink: true } }} />
           <FormControl fullWidth required>
@@ -142,6 +147,7 @@ export default function AppointmentForm() {
         <TextField label="Mã lịch hẹn" value={lookupCode} onChange={(event) => setLookupCode(event.target.value)} required fullWidth />
         {lookupQuery.isError && <Alert severity="error">{lookupQuery.error.message}</Alert>}
         {lookupQuery.data && <Alert severity="info">Lịch hẹn <strong>{lookupQuery.data.booking_code}</strong> · {lookupQuery.data.department_name} · {lookupQuery.data.appointment_date} · {lookupQuery.data.status}</Alert>}
+        {lookupQuery.isFetching && <Skeleton variant="rounded" height={56} aria-label="Đang tải thông tin lịch hẹn" />}
         <Button type="submit" variant="outlined" disabled={lookupQuery.isFetching}>{lookupQuery.isFetching ? "Đang tra cứu..." : "Tra cứu"}</Button>
       </form>
     </section>

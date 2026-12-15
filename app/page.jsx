@@ -12,7 +12,7 @@ import {
   ScheduleOutlined,
   VerifiedOutlined,
 } from "@mui/icons-material";
-import { Alert, Button, Chip } from "@mui/material";
+import { Alert, Button, Chip, Skeleton } from "@mui/material";
 import { useQuery } from "@tanstack/react-query";
 import SiteFooter from "../components/site-footer";
 import SiteHeader from "../components/site-header";
@@ -61,7 +61,9 @@ export default function Home() {
       <SiteHeader />
       <main>
         <section className="hero">
-          <div className="hero-image" aria-hidden="true" style={banner?.image_url ? { backgroundImage: `url("${uploadUrl(banner.image_url)}")` } : undefined} />
+          {homeQuery.isPending
+            ? <Skeleton variant="rectangular" className="hero-image" aria-hidden="true" sx={{ backgroundImage: "none", backgroundColor: "#dfe9e5" }} />
+            : <div className="hero-image" aria-hidden="true" style={banner?.image_url ? { backgroundImage: `url("${uploadUrl(banner.image_url)}")` } : undefined} />}
           <div className="hero-wash" aria-hidden="true" />
           <div className="container hero-content">
             <Chip
@@ -70,9 +72,18 @@ export default function Home() {
               label="Chăm sóc tận tâm · Chuẩn y khoa"
             />
             <h1>
-              {banner?.title || "Sức khỏe của bạn,"}
-              <br />
-              {!banner?.title && <span>niềm vui của chúng tôi.</span>}
+              {homeQuery.isPending ? (
+                <>
+                  <Skeleton variant="text" width="80%" height={66} />
+                  <Skeleton variant="text" width="90%" height={66} />
+                </>
+              ) : (
+                <>
+                  {banner?.title || "Sức khỏe của bạn,"}
+                  <br />
+                  {!banner?.title && <span>niềm vui của chúng tôi.</span>}
+                </>
+              )}
             </h1>
             <p>
               Kiến thức y khoa chính xác, đội ngũ bác sĩ tận tâm và dịch vụ chăm
@@ -152,18 +163,27 @@ export default function Home() {
             </Button>
           </div>
           {homeQuery.isError && <Alert severity="error" sx={{ mb: 2 }}>Không tải được dữ liệu trang chủ: {homeQuery.error.message}</Alert>}
-          <div className="service-grid">
-            {departments.map((department, index) => {
-              const service = services[index % services.length];
-              return (
-              <Link className="service-card" href={`/dat-lich-kham${department.slug ? `?khoa=${encodeURIComponent(department.slug)}` : ""}`} key={department.id}>
-                <span className={`service-icon ${service.color}`}>{service.icon}</span>
-                <h3>{department.name}</h3>
-                <p>{department.summary || department.description || service.description}</p>
-                <span className="service-link">Tìm hiểu thêm <ArrowForward fontSize="small" /></span>
-              </Link>
-            );})}
-            {homeQuery.isLoading && <p>Đang tải chuyên khoa...</p>}
+          <div className="service-grid" aria-busy={homeQuery.isPending}>
+            {homeQuery.isPending
+              ? Array.from({ length: 4 }, (_, index) => (
+                <div className="service-card" key={index} aria-hidden="true">
+                  <Skeleton variant="rounded" width={43} height={43} />
+                  <Skeleton variant="text" width="70%" height={32} sx={{ mt: 1.5 }} />
+                  <Skeleton variant="text" width="100%" />
+                  <Skeleton variant="text" width="85%" />
+                </div>
+              ))
+              : departments.map((department, index) => {
+                const service = services[index % services.length];
+                return (
+                  <Link className="service-card" href={`/dat-lich-kham${department.slug ? `?khoa=${encodeURIComponent(department.slug)}` : ""}`} key={department.id}>
+                    <span className={`service-icon ${service.color}`}>{service.icon}</span>
+                    <h3>{department.name}</h3>
+                    <p>{department.summary || department.description || service.description}</p>
+                    <span className="service-link">Tìm hiểu thêm <ArrowForward fontSize="small" /></span>
+                  </Link>
+                );
+              })}
           </div>
         </section>
 
@@ -206,21 +226,33 @@ export default function Home() {
               Xem tất cả bài viết
             </Button>
           </div>
-          <div className="news-grid">
-            {featuredPosts.slice(0, 3).map((article) => (
-              <Link className="news-card" href={`/tin-tuc/${article.slug}`} key={article.id}>
-                <div className="news-image image-food">
-                  {article.thumbnail_url ? <Image src={uploadUrl(article.thumbnail_url)} alt="" fill sizes="(max-width: 700px) 100vw, 33vw" unoptimized /> : <span>🩺</span>}
-                  <Chip label={article.category_name} size="small" />
+          <div className="news-grid" aria-busy={homeQuery.isPending}>
+            {homeQuery.isPending
+              ? Array.from({ length: 3 }, (_, index) => (
+                <div className="news-card" key={index} aria-hidden="true">
+                  <Skeleton variant="rectangular" height={190} />
+                  <div className="news-copy">
+                    <Skeleton variant="text" width="55%" />
+                    <Skeleton variant="text" height={32} />
+                    <Skeleton variant="text" />
+                    <Skeleton variant="text" width="75%" />
+                  </div>
                 </div>
-                <div className="news-copy">
-                  <span className="news-meta">{displayDate(article.published_at)} <i /> {article.author_name || "An Tâm"}</span>
-                  <h3>{article.title}</h3>
-                  <p>{article.summary}</p>
-                  <span className="news-read">Đọc bài viết <ArrowForward fontSize="small" /></span>
-                </div>
-              </Link>
-            ))}
+              ))
+              : featuredPosts.slice(0, 3).map((article) => (
+                <Link className="news-card" href={`/tin-tuc/${article.slug}`} key={article.id}>
+                  <div className="news-image image-food">
+                    {article.thumbnail_url ? <Image src={uploadUrl(article.thumbnail_url)} alt="" fill sizes="(max-width: 700px) 100vw, 33vw" unoptimized /> : <span>🩺</span>}
+                    <Chip label={article.category_name} size="small" />
+                  </div>
+                  <div className="news-copy">
+                    <span className="news-meta">{displayDate(article.published_at)} <i /> {article.author_name || "An Tâm"}</span>
+                    <h3>{article.title}</h3>
+                    <p>{article.summary}</p>
+                    <span className="news-read">Đọc bài viết <ArrowForward fontSize="small" /></span>
+                  </div>
+                </Link>
+              ))}
             {!homeQuery.isLoading && home && featuredPosts.length === 0 && <p>Chưa có bài viết nổi bật.</p>}
           </div>
         </section>

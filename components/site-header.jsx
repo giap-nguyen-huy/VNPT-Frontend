@@ -1,14 +1,13 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import {
-  AccessTime,
   ArrowForward,
   Favorite,
-  LocationOnOutlined,
-  PhoneInTalkOutlined,
+  KeyboardArrowDown,
 } from "@mui/icons-material";
-import { Button } from "@mui/material";
+import { Button, Skeleton } from "@mui/material";
 import { apiRequest } from "../lib/api";
 import { useQuery } from "@tanstack/react-query";
 import { queryKeys } from "../lib/query-keys";
@@ -18,25 +17,42 @@ export default function SiteHeader() {
     queryKey: queryKeys.home,
     queryFn: ({ signal }) => apiRequest("/home", { signal }),
   });
-  const menus = (homeQuery.data?.menus || []).filter((item) => !item.parent_id);
-
-  const navigation = menus.length
-    ? menus
-    : [
-      { id: "home", title: "Trang chủ", url: "/" },
-      { id: "news", title: "Tin tức sức khỏe", url: "/tin-tuc" },
-      { id: "departments", title: "Chuyên khoa", url: "/dat-lich-kham" },
-      { id: "about", title: "Về chúng tôi", url: "/dat-lich-kham" },
-    ];
+  const menus = homeQuery.data?.menus || [];
+  const menusByParentId = new Map();
+  menus.forEach((item) => {
+    if (item.parent_id != null) {
+      const children = menusByParentId.get(item.parent_id) || [];
+      children.push(item);
+      menusByParentId.set(item.parent_id, children);
+    }
+  });
+  const parentMenus = menus.filter((item) => item.parent_id == null);
 
   return (
     <header className="site-header">
       <div className="topline">
         <div className="container topline-inner">
-          <span><LocationOnOutlined fontSize="small" /> 25 Nguyễn Du, Hai Bà Trưng, Hà Nội</span>
-          <div className="topline-right">
-            <span><AccessTime fontSize="small" /> Thứ 2 – Thứ 7: 7:30 – 17:00</span>
-            <a href="tel:19001234"><PhoneInTalkOutlined fontSize="small" /> 1900 1234</a>
+          <div className="topline-brand">
+            <Image
+              src="/logo.png"
+              alt="Logo Trung tâm Y tế huyện Hương Sơn"
+              className="topline-logo"
+              width={86}
+              height={86}
+              priority
+            />
+            <strong>TRUNG TÂM Y TẾ<br />HUYỆN HƯƠNG SƠN</strong>
+          </div>
+          <div className="topline-slogan">
+            <strong>ĐỔI MỚI TOÀN DIỆN - PHÁT TRIỂN BỀN VỮNG</strong>
+            <strong>HÀI LÒNG NGƯỜI BỆNH</strong>
+          </div>
+          <div className="topline-contacts">
+            <strong>ĐƯỜNG DÂY NÓNG</strong>
+            <a href="tel:19009095">BỘ Y TẾ: 19009095</a>
+            <a href="tel:0965341616">SỞ Y TẾ HÀ TĨNH: 0965.341.616</a>
+            <a href="tel:0965151616">TTYT HƯƠNG SƠN: 0965.151.616</a>
+            <a href="tel:0948758789">GIÁM ĐỐC TRUNG TÂM: 0948.758.789</a>
           </div>
         </div>
       </div>
@@ -45,8 +61,33 @@ export default function SiteHeader() {
           <span className="brand-symbol"><Favorite /></span>
           <span className="brand-name">an tâm<span>.</span><small>TRUNG TÂM Y KHOA</small></span>
         </Link>
-        <nav className="main-nav" aria-label="Điều hướng chính">
-          {navigation.map((item) => <Link className={item.url === "/" ? "active" : ""} href={item.url || "/"} key={item.id}>{item.title}</Link>)}
+        <nav className="main-nav" aria-label="Điều hướng chính" aria-busy={homeQuery.isPending}>
+          {homeQuery.isPending ? (
+            <div className="nav-loading" aria-label="Đang tải menu">
+              {[92, 82, 98, 76].map((width, index) => (
+                <Skeleton key={index} variant="text" width={width} height={28} />
+              ))}
+            </div>
+          ) : parentMenus.map((item) => {
+            const children = menusByParentId.get(item.id) || [];
+            return (
+              <div className="main-nav-item" key={item.id}>
+                <Link className={item.url === "/" ? "active" : ""} href={item.url || "/"}>
+                  {item.title}
+                  {children.length > 0 && <KeyboardArrowDown className="submenu-indicator" aria-hidden="true" />}
+                </Link>
+                {children.length > 0 && (
+                  <ul className="submenu">
+                    {children.map((child) => (
+                      <li key={child.id}>
+                        <Link href={child.url || "/"}>{child.title}</Link>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            );
+          })}
           {homeQuery.isError && <span role="alert" className="nav-api-error">Không tải được menu: {homeQuery.error.message}</span>}
         </nav>
         <div className="nav-actions">

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { useState } from "react";
-import { Alert, Button, Chip, InputAdornment, Pagination, TextField } from "@mui/material";
+import { Alert, Button, Chip, InputAdornment, Pagination, Skeleton, TextField } from "@mui/material";
 import { ArrowForward, Search } from "@mui/icons-material";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { apiRequest, displayDate, uploadUrl } from "../../lib/api";
@@ -51,18 +51,20 @@ export default function ArticleList() {
   return (
     <section className="section container article-list-section">
       <div className="article-toolbar">
-        <div className="category-filters" aria-label="Lọc theo chuyên mục">
+        <div className="category-filters" aria-label="Lọc theo chuyên mục" aria-busy={categoriesQuery.isPending}>
           <Button onClick={() => changeCategory("")} className={`category-filter${!category ? " selected" : ""}`} aria-pressed={!category}>Tất cả</Button>
-          {categories.map((item) => (
-            <Button
-              key={item.id}
-              onClick={() => changeCategory(item.slug)}
-              className={`category-filter${category === item.slug ? " selected" : ""}`}
-              aria-pressed={category === item.slug}
-            >
-              {item.name}
-            </Button>
-          ))}
+          {categoriesQuery.isPending
+            ? [0, 1, 2].map((item) => <Skeleton key={item} variant="rounded" width={82} height={36} />)
+            : categories.map((item) => (
+              <Button
+                key={item.id}
+                onClick={() => changeCategory(item.slug)}
+                className={`category-filter${category === item.slug ? " selected" : ""}`}
+                aria-pressed={category === item.slug}
+              >
+                {item.name}
+              </Button>
+            ))}
         </div>
         <TextField
           value={query}
@@ -77,9 +79,27 @@ export default function ArticleList() {
         />
       </div>
       {error && <Alert severity="error" sx={{ mb: 2 }}>Không tải được dữ liệu: {error}</Alert>}
-      {postsQuery.isFetching && !postsQuery.isLoading && <div className="article-count">Đang cập nhật danh sách...</div>}
-      <div className="article-count">Hiển thị {items.length} trong {pagination.total} bài viết</div>
-      {items.length ? (
+      {postsQuery.isFetching && !postsQuery.isLoading && <Skeleton variant="text" width={180} sx={{ mb: 1 }} />}
+      {postsQuery.isLoading ? (
+        <Skeleton variant="text" width={180} sx={{ mb: 1 }} />
+      ) : (
+        <div className="article-count">Hiển thị {items.length} trong {pagination.total} bài viết</div>
+      )}
+      {postsQuery.isLoading ? (
+        <div className="news-grid article-grid" aria-label="Đang tải bài viết" aria-busy="true">
+          {Array.from({ length: pageSize }, (_, index) => (
+            <div className="news-card" key={index} aria-hidden="true">
+              <Skeleton variant="rectangular" height={190} />
+              <div className="news-copy">
+                <Skeleton variant="text" width="55%" />
+                <Skeleton variant="text" height={32} />
+                <Skeleton variant="text" />
+                <Skeleton variant="text" width="75%" />
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : items.length ? (
         <div className="news-grid article-grid">
           {items.map((article) => (
             <Link className="news-card" href={`/tin-tuc/${article.slug}`} key={article.id}>

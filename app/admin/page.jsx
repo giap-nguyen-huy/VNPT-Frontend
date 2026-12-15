@@ -39,6 +39,7 @@ import {
   MenuItem,
   Select,
   Snackbar,
+  Skeleton,
   Tab,
   Tabs,
   TextField,
@@ -320,7 +321,11 @@ export default function AdminPage() {
   const confirmedCount = appointments.filter((item) => item.status === "confirmed").length;
 
   if (token && userQuery.isPending) {
-    return <main className="container section"><p>Đang kiểm tra phiên đăng nhập...</p></main>;
+    return (
+      <main className="container section" aria-label="Đang tải phiên đăng nhập" aria-busy="true">
+        <Skeleton variant="rounded" width="100%" height={180} />
+      </main>
+    );
   }
 
   if (token && userQuery.isError) {
@@ -398,15 +403,15 @@ export default function AdminPage() {
             </div>
           </div>
           <div className="admin-kpis">
-            <div className="admin-kpi"><span className="kpi-icon kpi-blue"><TodayOutlined /></span><div><small>Tổng lịch hẹn</small><strong>{appointmentTotal}</strong><span>Đang được quản lý</span></div></div>
-            <div className="admin-kpi"><span className="kpi-icon kpi-orange"><CalendarMonthOutlined /></span><div><small>Chờ xác nhận</small><strong>{pendingCount}</strong><span>Cần được xử lý</span></div></div>
-            <div className="admin-kpi"><span className="kpi-icon kpi-green"><CheckCircleOutline /></span><div><small>Đã xác nhận</small><strong>{confirmedCount}</strong><span>Lịch hẹn sẵn sàng</span></div></div>
-            <div className="admin-kpi"><span className="kpi-icon kpi-purple"><MenuBookOutlined /></span><div><small>Bài viết</small><strong>{news.length}</strong><span>{categories.length} chuyên mục</span></div></div>
+            <div className="admin-kpi"><span className="kpi-icon kpi-blue"><TodayOutlined /></span><div><small>Tổng lịch hẹn</small><strong>{appointmentsQuery.isPending ? <Skeleton width={42} /> : appointmentTotal}</strong><span>Đang được quản lý</span></div></div>
+            <div className="admin-kpi"><span className="kpi-icon kpi-orange"><CalendarMonthOutlined /></span><div><small>Chờ xác nhận</small><strong>{appointmentsQuery.isPending ? <Skeleton width={42} /> : pendingCount}</strong><span>Cần được xử lý</span></div></div>
+            <div className="admin-kpi"><span className="kpi-icon kpi-green"><CheckCircleOutline /></span><div><small>Đã xác nhận</small><strong>{appointmentsQuery.isPending ? <Skeleton width={42} /> : confirmedCount}</strong><span>Lịch hẹn sẵn sàng</span></div></div>
+            <div className="admin-kpi"><span className="kpi-icon kpi-purple"><MenuBookOutlined /></span><div><small>Bài viết</small><strong>{postsQuery.isPending ? <Skeleton width={42} /> : news.length}</strong><span>{categoriesQuery.isPending ? <Skeleton width={65} /> : `${categories.length} chuyên mục`}</span></div></div>
           </div>
 
           <div className="admin-tabs-bar">
             <Tabs value={activeTab} onChange={(_, value) => setActiveTab(value)} aria-label="Phân hệ quản trị">
-              <Tab value="appointments" label={<span>Lịch hẹn <em>{appointmentTotal}</em></span>} />
+              <Tab value="appointments" label={<span>Lịch hẹn <em>{appointmentsQuery.isPending ? "..." : appointmentTotal}</em></span>} />
               <Tab value="news" label="Bài viết" />
               <Tab value="categories" label="Chuyên mục" />
             </Tabs>
@@ -423,7 +428,9 @@ export default function AdminPage() {
               <div className="filter-toolbar">
                 <div className="filter-title"><FilterList /> Bộ lọc</div>
                 <TextField type="date" size="small" label="Ngày khám" value={appointmentDate} onChange={(event) => { setAppointmentDate(event.target.value); setAppointmentPage(1); }} slotProps={{ inputLabel: { shrink: true } }} />
-                <FormControl size="small" className="filter-control"><InputLabel id="department-filter-label">Chuyên khoa</InputLabel><Select labelId="department-filter-label" label="Chuyên khoa" value={appointmentDepartment} onChange={(event) => { setAppointmentDepartment(event.target.value); setAppointmentPage(1); }}><MenuItem value="Tất cả khoa">Tất cả khoa</MenuItem>{departments.map((item) => <MenuItem key={item.id} value={String(item.id)}>{item.name}</MenuItem>)}</Select></FormControl>
+                {departmentsQuery.isPending
+                  ? <Skeleton variant="rounded" width={180} height={40} aria-label="Đang tải chuyên khoa" />
+                  : <FormControl size="small" className="filter-control"><InputLabel id="department-filter-label">Chuyên khoa</InputLabel><Select labelId="department-filter-label" label="Chuyên khoa" value={appointmentDepartment} onChange={(event) => { setAppointmentDepartment(event.target.value); setAppointmentPage(1); }}><MenuItem value="Tất cả khoa">Tất cả khoa</MenuItem>{departments.map((item) => <MenuItem key={item.id} value={String(item.id)}>{item.name}</MenuItem>)}</Select></FormControl>}
                 <FormControl size="small" className="filter-control"><InputLabel id="status-filter-label">Trạng thái</InputLabel><Select labelId="status-filter-label" label="Trạng thái" value={appointmentStatus} onChange={(event) => { setAppointmentStatus(event.target.value); setAppointmentPage(1); }}><MenuItem value="Tất cả trạng thái">Tất cả trạng thái</MenuItem><MenuItem value="pending">Chờ xác nhận</MenuItem><MenuItem value="confirmed">Đã xác nhận</MenuItem><MenuItem value="cancelled">Đã hủy</MenuItem></Select></FormControl>
                 <Button onClick={() => { setAppointmentDate(""); setAppointmentDepartment("Tất cả khoa"); setAppointmentStatus("Tất cả trạng thái"); setAppointmentPage(1); }} className="clear-filter">Xóa lọc</Button>
               </div>
@@ -431,7 +438,9 @@ export default function AdminPage() {
                 <table className="admin-table">
                   <thead><tr><th>MÃ LỊCH HẸN</th><th>BỆNH NHÂN</th><th>CHUYÊN KHOA</th><th>NGÀY KHÁM</th><th>TRẠNG THÁI</th><th>THAO TÁC</th></tr></thead>
                   <tbody>
-                    {filteredAppointments.map((item) => (
+                    {appointmentsQuery.isPending
+                      ? Array.from({ length: 5 }, (_, index) => <tr key={index}><td colSpan={6}><Skeleton variant="text" /></td></tr>)
+                      : filteredAppointments.map((item) => (
                       <tr key={item.id}>
                         <td><strong className="appointment-id">{item.booking_code}</strong></td>
                         <td><div className="patient-cell"><Avatar>{item.full_name.split(" ").slice(-1)[0].slice(0, 1)}</Avatar><div><strong>{item.full_name}</strong><span>{item.phone}</span></div></div></td>
@@ -441,11 +450,11 @@ export default function AdminPage() {
                         <td><Button onClick={() => updateAppointmentStatus(item)} className={`row-action${item.status === "pending" ? " confirm-action" : ""}`}>{item.status === "pending" ? "Xác nhận" : "Đặt chờ"}</Button></td>
                       </tr>
                     ))}
-                    {!filteredAppointments.length && <tr><td colSpan={6}><div className="table-empty"><CalendarMonthOutlined /><strong>Không tìm thấy lịch hẹn</strong><span>Thử thay đổi bộ lọc để xem các đăng ký khác.</span></div></td></tr>}
+                    {!appointmentsQuery.isPending && appointmentsQuery.data && !filteredAppointments.length && <tr><td colSpan={6}><div className="table-empty"><CalendarMonthOutlined /><strong>Không tìm thấy lịch hẹn</strong><span>Thử thay đổi bộ lọc để xem các đăng ký khác.</span></div></td></tr>}
                   </tbody>
                 </table>
               </div>
-              <div className="table-footer"><span>Hiển thị <strong>{filteredAppointments.length}</strong> trên tổng số <strong>{appointmentTotal}</strong> lịch hẹn</span><div><Button disabled={appointmentPage <= 1} onClick={() => setAppointmentPage((current) => current - 1)}>Trước</Button><Button className="page-current">{appointmentPage}/{appointmentTotalPages}</Button><Button disabled={appointmentPage >= appointmentTotalPages} onClick={() => setAppointmentPage((current) => current + 1)}>Sau</Button></div></div>
+              <div className="table-footer"><span>{appointmentsQuery.isPending ? <Skeleton width={220} /> : <>Hiển thị <strong>{filteredAppointments.length}</strong> trên tổng số <strong>{appointmentTotal}</strong> lịch hẹn</>}</span><div><Button disabled={appointmentsQuery.isPending || appointmentPage <= 1} onClick={() => setAppointmentPage((current) => current - 1)}>Trước</Button><Button className="page-current">{appointmentsQuery.isPending ? "..." : `${appointmentPage}/${appointmentTotalPages}`}</Button><Button disabled={appointmentsQuery.isPending || appointmentPage >= appointmentTotalPages} onClick={() => setAppointmentPage((current) => current + 1)}>Sau</Button></div></div>
               {role === "editor" && <Alert severity="info" className="role-note">Vai trò Biên tập có thể xem và cập nhật trạng thái lịch hẹn.</Alert>}
             </section>
           )}
@@ -453,14 +462,16 @@ export default function AdminPage() {
           {activeTab === "news" && (
             <section className="admin-panel">
               <div className="panel-heading">
-                <div><h2>Tất cả bài viết <span className="panel-count">{news.length}</span></h2><p>Soạn thảo, biên tập và xuất bản nội dung.</p></div>
+                <div><h2>Tất cả bài viết <span className="panel-count">{postsQuery.isPending ? <Skeleton width={24} /> : news.length}</span></h2><p>Soạn thảo, biên tập và xuất bản nội dung.</p></div>
                 <TextField size="small" placeholder="Tìm bài viết..." value={search} onChange={(event) => setSearch(event.target.value)} slotProps={{ input: { startAdornment: <InputAdornment position="start"><Search fontSize="small" /></InputAdornment> } }} />
               </div>
               <div className="table-scroll">
                 <table className="admin-table">
                   <thead><tr><th>BÀI VIẾT</th><th>CHUYÊN MỤC</th><th>TÁC GIẢ</th><th>NGÀY ĐĂNG</th><th>TRẠNG THÁI</th><th>THAO TÁC</th></tr></thead>
                   <tbody>
-                    {filteredNews.map((item) => (
+                    {postsQuery.isPending
+                      ? Array.from({ length: 5 }, (_, index) => <tr key={index}><td colSpan={6}><Skeleton variant="text" /></td></tr>)
+                      : filteredNews.map((item) => (
                       <tr key={item.id}>
                         <td><div className="news-title-cell"><span>📰</span><div><strong>{item.title}</strong><small>{item.summary}</small></div></div></td>
                         <td><Chip label={item.category_name} className="category-chip" size="small" /></td>
@@ -470,25 +481,27 @@ export default function AdminPage() {
                         <td><div className="table-actions"><IconButton aria-label={`Sửa ${item.title}`} onClick={() => startEditArticle(item)}><EditOutlined /></IconButton><IconButton aria-label={`Xóa ${item.title}`} onClick={() => deleteArticle(item.id)}><DeleteOutline /></IconButton></div></td>
                       </tr>
                     ))}
-                    {!filteredNews.length && <tr><td colSpan={6}><div className="table-empty"><ArticleOutlined /><strong>Không tìm thấy bài viết</strong><span>Thử từ khóa tìm kiếm khác.</span></div></td></tr>}
+                    {!postsQuery.isPending && postsQuery.data && !filteredNews.length && <tr><td colSpan={6}><div className="table-empty"><ArticleOutlined /><strong>Không tìm thấy bài viết</strong><span>Thử từ khóa tìm kiếm khác.</span></div></td></tr>}
                   </tbody>
                 </table>
               </div>
-              <div className="table-footer"><span>Hiển thị <strong>{filteredNews.length}</strong> trên tổng số <strong>{news.length}</strong> bài viết</span><Button onClick={startCreateArticle} className="text-button">Tạo bài viết <ArrowForward /></Button></div>
+              <div className="table-footer"><span>{postsQuery.isPending ? <Skeleton width={220} /> : <>Hiển thị <strong>{filteredNews.length}</strong> trên tổng số <strong>{news.length}</strong> bài viết</>}</span><Button onClick={startCreateArticle} className="text-button">Tạo bài viết <ArrowForward /></Button></div>
             </section>
           )}
 
           {activeTab === "categories" && (
             <section className="admin-panel">
               <div className="panel-heading">
-                <div><h2>Chuyên mục nội dung <span className="panel-count">{categories.length}</span></h2><p>Phân loại bài viết để độc giả dễ dàng tìm kiếm.</p></div>
+                <div><h2>Chuyên mục nội dung <span className="panel-count">{categoriesQuery.isPending ? <Skeleton width={24} /> : categories.length}</span></h2><p>Phân loại bài viết để độc giả dễ dàng tìm kiếm.</p></div>
                 <Button onClick={() => setCategoryDialogOpen(true)} variant="outlined" startIcon={<Add />}>Thêm chuyên mục</Button>
               </div>
               <div className="category-admin-list">
-                {categories.map((category, index) => {
-                  const count = news.filter((item) => item.category_id === category.id).length;
-                  return <div className="category-admin-card" key={category.id}><span className={`category-admin-icon color-${index % 4}`}><CategoryOutlined /></span><div><strong>{category.name}</strong><small>{count} bài viết</small></div><span className="category-active"><i /> {category.is_active ? "Đang hoạt động" : "Đã ẩn"}</span><IconButton aria-label={`Xóa chuyên mục ${category.name}`} disabled={role !== "admin"} onClick={() => deleteCategory(category.id)}><DeleteOutline /></IconButton></div>;
-                })}
+                {categoriesQuery.isPending
+                  ? Array.from({ length: 4 }, (_, index) => <div className="category-admin-card" key={index}><Skeleton variant="circular" width={38} height={38} /><Skeleton variant="text" width="55%" /></div>)
+                  : categories.map((category, index) => {
+                    const count = news.filter((item) => item.category_id === category.id).length;
+                    return <div className="category-admin-card" key={category.id}><span className={`category-admin-icon color-${index % 4}`}><CategoryOutlined /></span><div><strong>{category.name}</strong><small>{count} bài viết</small></div><span className="category-active"><i /> {category.is_active ? "Đang hoạt động" : "Đã ẩn"}</span><IconButton aria-label={`Xóa chuyên mục ${category.name}`} disabled={role !== "admin"} onClick={() => deleteCategory(category.id)}><DeleteOutline /></IconButton></div>;
+                  })}
               </div>
               {role !== "admin" && <Alert severity="info" className="role-note">Chỉ Admin mới có quyền xóa chuyên mục.</Alert>}
             </section>
@@ -502,7 +515,9 @@ export default function AdminPage() {
           <DialogTitle className="admin-dialog-title">{editingArticle ? "Chỉnh sửa bài viết" : "Tạo bài viết mới"}<IconButton onClick={() => setArticleDialogOpen(false)} aria-label="Đóng"><Close /></IconButton></DialogTitle>
           <DialogContent className="admin-dialog-content">
             <TextField autoFocus label="Tiêu đề bài viết" value={articleForm.title} onChange={(event) => setArticleForm((form) => ({ ...form, title: event.target.value }))} required fullWidth />
-            <FormControl fullWidth><InputLabel id="article-category-label">Chuyên mục</InputLabel><Select labelId="article-category-label" label="Chuyên mục" value={articleForm.category} onChange={(event) => setArticleForm((form) => ({ ...form, category: event.target.value }))}>{categories.map((item) => <MenuItem value={item.id} key={item.id}>{item.name}</MenuItem>)}</Select></FormControl>
+            {categoriesQuery.isPending
+              ? <Skeleton variant="rounded" height={56} aria-label="Đang tải chuyên mục" />
+              : <FormControl fullWidth><InputLabel id="article-category-label">Chuyên mục</InputLabel><Select labelId="article-category-label" label="Chuyên mục" value={articleForm.category} onChange={(event) => setArticleForm((form) => ({ ...form, category: event.target.value }))}>{categories.map((item) => <MenuItem value={item.id} key={item.id}>{item.name}</MenuItem>)}</Select></FormControl>}
             <TextField label="Mô tả ngắn" value={articleForm.excerpt} onChange={(event) => setArticleForm((form) => ({ ...form, excerpt: event.target.value }))} multiline minRows={3} fullWidth />
             <TextField label="Nội dung bài viết" value={articleForm.content} onChange={(event) => setArticleForm((form) => ({ ...form, content: event.target.value }))} multiline minRows={5} required fullWidth />
             <div className="admin-image-upload"><ImageOutlined /><div><strong>Ảnh đại diện</strong><span>{articleForm.imageEmoji === "🖼️" ? "Đã chọn hình ảnh" : "PNG, JPG hoặc WEBP"}</span></div><Button component="label" variant="outlined">Tải ảnh lên<input hidden type="file" accept="image/*" onChange={handleImageUpload} /></Button></div>

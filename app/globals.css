@@ -35,13 +35,16 @@ button, input, textarea, select { font: inherit; }
 .section-heading p { margin: 11px 0 0; color: var(--muted); font-size: 14px; }
 
 .site-header { position: relative; z-index: 3; background: #fff; }
-.topline { height: 38px; background: #f4f8f7; color: #64736f; font-size: 11px; }
-.topline-inner, .topline-right, .topline-inner > span, .topline-right > span, .topline-right > a { display: flex; align-items: center; }
-.topline-inner { height: 100%; justify-content: space-between; }
-.topline-inner > span, .topline-right > span, .topline-right > a { gap: 6px; }
-.topline-inner svg { color: var(--teal); font-size: 15px; }
-.topline-right { gap: 27px; }
-.topline-right > a { color: var(--teal); font-weight: 700; }
+.topline { min-height: 140px; border-bottom: 1px solid #e7edeb; background: #fff; }
+.topline-inner { width: min(1400px, calc(100% - 48px)); display: grid; min-height: 140px; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 1.25fr); align-items: center; gap: 24px; }
+.topline-brand { display: flex; align-items: center; gap: 14px; }
+.topline-logo { width: 86px; height: 86px; flex: 0 0 86px; object-fit: contain; }
+.topline-brand strong { color: #168fc9; font-size: 16px; font-weight: 700; line-height: 1.8; }
+.topline-slogan { display: grid; gap: 5px; color: #f01824; font-size: 15px; font-weight: 700; line-height: 1.6; text-align: center; }
+.topline-contacts { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; color: #182f89; font-size: 12px; font-weight: 700; text-align: right; }
+.topline-contacts > strong { margin-bottom: 1px; color: #f01824; font-size: 15px; }
+.topline-contacts a { color: inherit; }
+.topline-contacts a:hover { text-decoration: underline; }
 .nav-row { height: 82px; display: flex; align-items: center; justify-content: space-between; gap: 28px; }
 .brand { display: inline-flex; align-items: center; gap: 9px; flex-shrink: 0; }
 .brand-symbol { display: grid; width: 39px; height: 39px; place-items: center; border-radius: 12px; background: var(--teal); color: #fff; }
@@ -50,9 +53,16 @@ button, input, textarea, select { font: inherit; }
 .brand-name > span { color: var(--teal); }
 .brand-name small { display: block; margin-top: 6px; color: #87938f; font-size: 7px; font-weight: 700; letter-spacing: .16em; }
 .main-nav { display: flex; align-items: center; gap: clamp(18px, 3vw, 38px); }
-.main-nav a { position: relative; padding: 10px 0; color: #54635f; font-size: 13px; font-weight: 600; transition: color .2s ease; }
-.main-nav a:hover, .main-nav a.active { color: var(--teal); }
-.main-nav a.active::after { position: absolute; right: 0; bottom: 1px; left: 0; height: 2px; border-radius: 2px; background: var(--teal); content: ""; }
+.nav-loading { display: flex; align-items: center; gap: clamp(18px, 3vw, 38px); }
+.main-nav-item { position: relative; }
+.main-nav-item > a { display: flex; align-items: center; gap: 2px; position: relative; padding: 10px 0; color: #54635f; font-size: 13px; font-weight: 600; transition: color .2s ease; }
+.main-nav-item > a:hover, .main-nav-item > a.active { color: var(--teal); }
+.main-nav-item > a.active::after { position: absolute; right: 0; bottom: 1px; left: 0; height: 2px; border-radius: 2px; background: var(--teal); content: ""; }
+.submenu-indicator { font-size: 17px; }
+.submenu { position: absolute; top: 100%; left: -14px; z-index: 5; display: none; min-width: 210px; margin: 0; padding: 7px; list-style: none; border: 1px solid var(--line); border-radius: 9px; background: #fff; box-shadow: 0 12px 28px #2033301c; }
+.main-nav-item:hover .submenu, .main-nav-item:focus-within .submenu { display: block; }
+.submenu a { display: block; padding: 10px 12px; border-radius: 6px; color: #54635f; font-size: 12px; font-weight: 500; transition: color .2s ease, background .2s ease; }
+.submenu a:hover, .submenu a:focus-visible { background: var(--mint); color: var(--teal); }
 .nav-actions { display: flex; align-items: center; gap: 11px; }
 .nav-actions .admin-link { min-width: auto; color: #667570; font-size: 12px; }
 .button-primary.MuiButton-root { min-height: 44px; border-radius: 9px; background: var(--teal); box-shadow: none; color: white; font-size: 13px; font-weight: 700; padding-inline: 20px; }
@@ -447,6 +457,13 @@ button, input, textarea, select { font: inherit; }
 @media (max-width: 1000px) {
   .main-nav { gap: 15px; }
   .nav-row { gap: 18px; }
+  .topline-inner { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, 1.2fr); gap: 12px; }
+  .topline-logo { width: 64px; height: 64px; flex-basis: 64px; }
+  .topline-brand { gap: 9px; }
+  .topline-brand strong { font-size: 13px; }
+  .topline-slogan { font-size: 12px; }
+  .topline-contacts { font-size: 10px; }
+  .topline-contacts > strong { font-size: 13px; }
   .nav-actions .admin-link { display: none; }
   .hero { min-height: 570px; }
   .hero-image { left: 35%; }
@@ -464,11 +481,15 @@ button, input, textarea, select { font: inherit; }
 @media (max-width: 760px) {
   .container { width: min(100% - 36px, 560px); }
   .section { padding-top: 68px; padding-bottom: 68px; }
-  .topline { height: 33px; }
-  .topline-inner > span { display: none; }
-  .topline-inner { justify-content: center; }
-  .topline-right { width: 100%; justify-content: space-between; }
-  .topline-right > span, .topline-right > a { font-size: 9px; }
+  .topline { padding: 10px 0; }
+  .topline-inner { width: min(100% - 36px, 560px); display: flex; min-height: 0; flex-direction: column; gap: 8px; }
+  .topline-brand { justify-content: center; }
+  .topline-logo { width: 46px; height: 46px; flex-basis: 46px; }
+  .topline-brand strong { font-size: 13px; line-height: 1.5; }
+  .topline-slogan { gap: 1px; font-size: 10px; line-height: 1.5; }
+  .topline-contacts { display: grid; width: 100%; grid-template-columns: repeat(2, minmax(0, 1fr)); justify-items: center; gap: 3px 8px; font-size: 8px; text-align: center; }
+  .topline-contacts > strong { grid-column: 1 / -1; font-size: 11px; }
+  .topline-contacts a { white-space: nowrap; }
   .nav-row { height: 68px; }
   .brand-symbol { width: 35px; height: 35px; }
   .brand-name { font-size: 19px; }
