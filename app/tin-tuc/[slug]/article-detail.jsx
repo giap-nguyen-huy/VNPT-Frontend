@@ -1,16 +1,29 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import DOMPurify from "dompurify";
 import { ArrowBack, ArrowForward, BookmarkBorder, ShareOutlined } from "@mui/icons-material";
 import { Button, Chip } from "@mui/material";
 import { displayDate, uploadUrl } from "../../../lib/api";
 
 export default function ArticleDetail({ post, related }) {
-  const paragraphs = (post.content || post.summary || "")
+  const content = post.content || post.summary || "";
+  const hasHtml = /<\/?[a-z][^>]*>/i.test(content);
+  const paragraphs = content
     .split(/\r?\n/)
     .map((paragraph) => paragraph.trim())
     .filter(Boolean);
+  const articleBodyRef = useRef(null);
+
+  useEffect(() => {
+    if (hasHtml && articleBodyRef.current) {
+      articleBodyRef.current.innerHTML = DOMPurify.sanitize(content, {
+        USE_PROFILES: { html: true },
+      });
+    }
+  }, [content, hasHtml]);
 
   return (
     <div className="container detail-container">
@@ -30,11 +43,13 @@ export default function ArticleDetail({ post, related }) {
           </div>
         </div>
         {post.thumbnail_url && <div className="detail-cover"><Image src={uploadUrl(post.thumbnail_url)} alt={post.title} fill sizes="100vw" unoptimized /></div>}
-        <div className="article-body">
-          <div className="article-notice"><strong>Lưu ý:</strong> Nội dung dưới đây chỉ mang tính tham khảo và không thay thế cho chẩn đoán hoặc tư vấn y khoa trực tiếp.</div>
-          {paragraphs.map((paragraph, index) => <p key={`${index}-${paragraph.slice(0, 20)}`}>{paragraph}</p>)}
-          <div className="article-signoff">Trung tâm Y tế huyện Hương Sơn luôn đồng hành cùng bạn trên hành trình chăm sóc sức khỏe.</div>
-        </div>
+        {hasHtml ? (
+          <div className="article-body" ref={articleBodyRef} />
+        ) : (
+          <div className="article-body">
+            {paragraphs.map((paragraph, index) => <p key={`${index}-${paragraph.slice(0, 20)}`}>{paragraph}</p>)}
+          </div>
+        )}
       </article>
       <div className="back-to-news">
         <Button component={Link} href="/tin-tuc" startIcon={<ArrowBack />} className="text-button">Quay lại tin tức</Button>

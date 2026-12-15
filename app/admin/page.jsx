@@ -15,6 +15,13 @@ import {
   DeleteOutlineOutlined as DeleteOutline,
   EditOutlined,
   FilterList,
+  FormatBold,
+  FormatClear,
+  FormatItalic,
+  FormatListBulleted,
+  FormatListNumbered,
+  FormatQuote,
+  FormatUnderlined,
   ImageOutlined,
   MenuBookOutlined,
   MoreHoriz,
@@ -45,6 +52,7 @@ import {
   Tabs,
   TextField,
 } from "@mui/material";
+import DOMPurify from "dompurify";
 import { apiRequest, displayDate, uploadUrl } from "../../lib/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "../../lib/query-keys";
@@ -74,6 +82,86 @@ function formatDate(date) {
 
 function statusClass(status) {
   return status === "confirmed" ? "status-confirmed" : status === "cancelled" ? "status-cancelled" : "status-pending";
+}
+
+function ArticleEditor({ value, onChange }) {
+  const editorRef = useRef(null);
+
+  useEffect(() => {
+    const editor = editorRef.current;
+    if (!editor) return;
+
+    const content = value || "";
+    const hasHtml = /<\/?[a-z][^>]*>/i.test(content);
+    const html = hasHtml
+      ? content
+      : content
+        .split(/\r?\n/)
+        .map((paragraph) => paragraph.trim())
+        .filter(Boolean)
+        .map((paragraph) => `<p>${paragraph}</p>`)
+        .join("");
+    const sanitizedHtml = DOMPurify.sanitize(html, {
+      USE_PROFILES: { html: true },
+    });
+
+    if (editor.innerHTML !== sanitizedHtml) editor.innerHTML = sanitizedHtml;
+  }, [value]);
+
+  function runCommand(command, argument) {
+    const editor = editorRef.current;
+    if (!editor) return;
+
+    editor.focus();
+    document.execCommand(command, false, argument);
+    onChange(editor.innerHTML);
+  }
+
+  function preventEditorBlur(event) {
+    event.preventDefault();
+  }
+
+  function handlePaste(event) {
+    event.preventDefault();
+    const clipboardHtml = event.clipboardData.getData("text/html");
+    const pastedContent = clipboardHtml
+      ? DOMPurify.sanitize(clipboardHtml, { USE_PROFILES: { html: true } })
+      : event.clipboardData.getData("text/plain");
+
+    document.execCommand(clipboardHtml ? "insertHTML" : "insertText", false, pastedContent);
+    onChange(editorRef.current?.innerHTML || "");
+  }
+
+  return (
+    <div className="article-editor-field">
+      <label id="article-content-label">Nội dung bài viết</label>
+      <div className="article-editor">
+        <div className="article-editor-toolbar" role="toolbar" aria-label="Định dạng nội dung">
+          <IconButton type="button" size="small" title="In đậm" aria-label="In đậm" onMouseDown={preventEditorBlur} onClick={() => runCommand("bold")}><FormatBold /></IconButton>
+          <IconButton type="button" size="small" title="In nghiêng" aria-label="In nghiêng" onMouseDown={preventEditorBlur} onClick={() => runCommand("italic")}><FormatItalic /></IconButton>
+          <IconButton type="button" size="small" title="Gạch chân" aria-label="Gạch chân" onMouseDown={preventEditorBlur} onClick={() => runCommand("underline")}><FormatUnderlined /></IconButton>
+          <Button type="button" size="small" onMouseDown={preventEditorBlur} onClick={() => runCommand("formatBlock", "h2")}>H2</Button>
+          <Button type="button" size="small" onMouseDown={preventEditorBlur} onClick={() => runCommand("formatBlock", "h3")}>H3</Button>
+          <IconButton type="button" size="small" title="Danh sách dấu đầu dòng" aria-label="Danh sách dấu đầu dòng" onMouseDown={preventEditorBlur} onClick={() => runCommand("insertUnorderedList")}><FormatListBulleted /></IconButton>
+          <IconButton type="button" size="small" title="Danh sách đánh số" aria-label="Danh sách đánh số" onMouseDown={preventEditorBlur} onClick={() => runCommand("insertOrderedList")}><FormatListNumbered /></IconButton>
+          <IconButton type="button" size="small" title="Trích dẫn" aria-label="Trích dẫn" onMouseDown={preventEditorBlur} onClick={() => runCommand("formatBlock", "blockquote")}><FormatQuote /></IconButton>
+          <IconButton type="button" size="small" title="Xóa định dạng" aria-label="Xóa định dạng" onMouseDown={preventEditorBlur} onClick={() => runCommand("removeFormat")}><FormatClear /></IconButton>
+        </div>
+        <div
+          ref={editorRef}
+          className="article-editor-content"
+          contentEditable
+          suppressContentEditableWarning
+          role="textbox"
+          aria-multiline="true"
+          aria-labelledby="article-content-label"
+          data-placeholder="Nhập nội dung bài viết..."
+          onInput={(event) => onChange(event.currentTarget.innerHTML)}
+          onPaste={handlePaste}
+        />
+      </div>
+    </div>
+  );
 }
 
 export default function AdminPage() {
@@ -310,6 +398,14 @@ export default function AdminPage() {
     event.preventDefault();
     const title = articleForm.title.trim();
     setRequestError("");
+    const contentText = new DOMParser()
+      .parseFromString(articleForm.content, "text/html")
+      .body.textContent.trim();
+    if (!contentText) {
+      setRequestError("Vui lòng nhập nội dung bài viết.");
+      return;
+    }
+
     try {
       const body = articleForm.file ? new FormData() : {
         title,
@@ -844,7 +940,10 @@ export default function AdminPage() {
               ? <Skeleton variant="rounded" height={56} aria-label="Đang tải chuyên mục" />
               : <FormControl fullWidth><InputLabel id="article-category-label">Chuyên mục</InputLabel><Select labelId="article-category-label" label="Chuyên mục" value={articleForm.category} onChange={(event) => setArticleForm((form) => ({ ...form, category: event.target.value }))}>{categories.map((item) => <MenuItem value={item.id} key={item.id}>{item.name}</MenuItem>)}</Select></FormControl>}
             <TextField label="Mô tả ngắn" value={articleForm.excerpt} onChange={(event) => setArticleForm((form) => ({ ...form, excerpt: event.target.value }))} multiline minRows={3} fullWidth />
-            <TextField label="Nội dung bài viết" value={articleForm.content} onChange={(event) => setArticleForm((form) => ({ ...form, content: event.target.value }))} multiline minRows={5} required fullWidth />
+            <ArticleEditor
+              value={articleForm.content}
+              onChange={(content) => setArticleForm((form) => ({ ...form, content }))}
+            />
             <div className="admin-image-upload">
               <div className="admin-image-upload-controls"><ImageOutlined /><div><strong>Ảnh đại diện</strong><span>{articleForm.imageEmoji === "🖼️" || editingArticle?.thumbnail_url ? "Đã chọn hình ảnh" : "PNG, JPG hoặc WEBP"}</span></div><Button component="label" variant="outlined">Tải ảnh lên<input hidden type="file" accept="image/*" onChange={handleImageUpload} /></Button></div>
               {imagePreview && <Image className="admin-image-preview" src={imagePreview} alt="Xem trước ảnh đại diện" width={240} height={150} unoptimized />}
