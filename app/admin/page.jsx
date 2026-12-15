@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState, useSyncExternalStore } from "react";
+import Image from "next/image";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
   Add,
   ArticleOutlined,
@@ -44,7 +45,7 @@ import {
   Tabs,
   TextField,
 } from "@mui/material";
-import { apiRequest, displayDate } from "../../lib/api";
+import { apiRequest, displayDate, uploadUrl } from "../../lib/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "../../lib/query-keys";
 
@@ -88,6 +89,8 @@ export default function AdminPage() {
   const [search, setSearch] = useState("");
   const [articleDialogOpen, setArticleDialogOpen] = useState(false);
   const [editingArticle, setEditingArticle] = useState(null);
+  const [imagePreview, setImagePreview] = useState("");
+  const imagePreviewObjectUrl = useRef("");
   const [categoryDialogOpen, setCategoryDialogOpen] = useState(false);
   const [newCategory, setNewCategory] = useState("");
   const [articleForm, setArticleForm] = useState({ title: "", category: "", excerpt: "", content: "", status: "draft", imageEmoji: "📰", file: null });
@@ -137,6 +140,9 @@ export default function AdminPage() {
     placeholderData: (previousData) => previousData,
     retry: false,
   });
+  useEffect(() => () => {
+    if (imagePreviewObjectUrl.current) URL.revokeObjectURL(imagePreviewObjectUrl.current);
+  }, []);
   const loginMutation = useMutation({
     mutationFn: (credentials) => apiRequest("/auth/login", {
       method: "POST",
@@ -203,14 +209,25 @@ export default function AdminPage() {
 
   function startCreateArticle() {
     setEditingArticle(null);
+    clearImagePreview();
     setArticleForm({ title: "", category: categories[0]?.id || "", excerpt: "", content: "", status: "draft", imageEmoji: "📰", file: null });
     setArticleDialogOpen(true);
   }
 
   function startEditArticle(article) {
     setEditingArticle(article);
+    clearImagePreview();
+    setImagePreview(article.thumbnail_url ? uploadUrl(article.thumbnail_url) : "");
     setArticleForm({ title: article.title, category: article.category_id, excerpt: article.summary || "", content: article.content || "", status: article.status, imageEmoji: "📰", file: null });
     setArticleDialogOpen(true);
+  }
+
+  function clearImagePreview() {
+    if (imagePreviewObjectUrl.current) {
+      URL.revokeObjectURL(imagePreviewObjectUrl.current);
+      imagePreviewObjectUrl.current = "";
+    }
+    setImagePreview("");
   }
 
   function handleImageUpload(event) {
@@ -220,7 +237,15 @@ export default function AdminPage() {
       setToast("Vui lòng chọn tệp hình ảnh.");
       return;
     }
+    if (imagePreviewObjectUrl.current) URL.revokeObjectURL(imagePreviewObjectUrl.current);
+    imagePreviewObjectUrl.current = URL.createObjectURL(file);
+    setImagePreview(imagePreviewObjectUrl.current);
     setArticleForm((current) => ({ ...current, file, imageEmoji: "🖼️" }));
+  }
+
+  function closeArticleDialog() {
+    clearImagePreview();
+    setArticleDialogOpen(false);
   }
 
   async function saveArticle(event) {
@@ -248,7 +273,7 @@ export default function AdminPage() {
         body: articleForm.file ? body : JSON.stringify(body),
       });
       setToast(editingArticle ? "Đã cập nhật bài viết." : "Đã lưu bài viết.");
-      setArticleDialogOpen(false);
+      closeArticleDialog();
     } catch (error) {
       setRequestError(error.message);
     }
@@ -510,9 +535,9 @@ export default function AdminPage() {
         </div>
       </section>
 
-      <Dialog open={articleDialogOpen} onClose={() => setArticleDialogOpen(false)} fullWidth maxWidth="sm">
+      <Dialog open={articleDialogOpen} onClose={closeArticleDialog} fullWidth maxWidth="sm">
         <form onSubmit={saveArticle}>
-          <DialogTitle className="admin-dialog-title">{editingArticle ? "Chỉnh sửa bài viết" : "Tạo bài viết mới"}<IconButton onClick={() => setArticleDialogOpen(false)} aria-label="Đóng"><Close /></IconButton></DialogTitle>
+          <DialogTitle className="admin-dialog-title">{editingArticle ? "Chỉnh sửa bài viết" : "Tạo bài viết mới"}<IconButton onClick={closeArticleDialog} aria-label="Đóng"><Close /></IconButton></DialogTitle>
           <DialogContent className="admin-dialog-content">
             <TextField autoFocus label="Tiêu đề bài viết" value={articleForm.title} onChange={(event) => setArticleForm((form) => ({ ...form, title: event.target.value }))} required fullWidth />
             {categoriesQuery.isPending
@@ -520,10 +545,13 @@ export default function AdminPage() {
               : <FormControl fullWidth><InputLabel id="article-category-label">Chuyên mục</InputLabel><Select labelId="article-category-label" label="Chuyên mục" value={articleForm.category} onChange={(event) => setArticleForm((form) => ({ ...form, category: event.target.value }))}>{categories.map((item) => <MenuItem value={item.id} key={item.id}>{item.name}</MenuItem>)}</Select></FormControl>}
             <TextField label="Mô tả ngắn" value={articleForm.excerpt} onChange={(event) => setArticleForm((form) => ({ ...form, excerpt: event.target.value }))} multiline minRows={3} fullWidth />
             <TextField label="Nội dung bài viết" value={articleForm.content} onChange={(event) => setArticleForm((form) => ({ ...form, content: event.target.value }))} multiline minRows={5} required fullWidth />
-            <div className="admin-image-upload"><ImageOutlined /><div><strong>Ảnh đại diện</strong><span>{articleForm.imageEmoji === "🖼️" ? "Đã chọn hình ảnh" : "PNG, JPG hoặc WEBP"}</span></div><Button component="label" variant="outlined">Tải ảnh lên<input hidden type="file" accept="image/*" onChange={handleImageUpload} /></Button></div>
+            <div className="admin-image-upload">
+              <div className="admin-image-upload-controls"><ImageOutlined /><div><strong>Ảnh đại diện</strong><span>{articleForm.imageEmoji === "🖼️" || editingArticle?.thumbnail_url ? "Đã chọn hình ảnh" : "PNG, JPG hoặc WEBP"}</span></div><Button component="label" variant="outlined">Tải ảnh lên<input hidden type="file" accept="image/*" onChange={handleImageUpload} /></Button></div>
+              {imagePreview && <Image className="admin-image-preview" src={imagePreview} alt="Xem trước ảnh đại diện" width={240} height={150} unoptimized />}
+            </div>
             <FormControl fullWidth><InputLabel id="publish-status-label">Trạng thái</InputLabel><Select labelId="publish-status-label" label="Trạng thái" value={articleForm.status} onChange={(event) => setArticleForm((form) => ({ ...form, status: event.target.value }))}><MenuItem value="draft">Nháp</MenuItem><MenuItem value="published">Xuất bản</MenuItem></Select></FormControl>
           </DialogContent>
-          <DialogActions className="admin-dialog-actions"><Button onClick={() => setArticleDialogOpen(false)}>Hủy</Button><Button type="submit" variant="contained" className="button-primary">{editingArticle ? "Lưu thay đổi" : articleForm.status === "draft" ? "Lưu bản nháp" : "Xuất bản"}</Button></DialogActions>
+          <DialogActions className="admin-dialog-actions"><Button onClick={closeArticleDialog}>Hủy</Button><Button type="submit" variant="contained" className="button-primary">{editingArticle ? "Lưu thay đổi" : articleForm.status === "draft" ? "Lưu bản nháp" : "Xuất bản"}</Button></DialogActions>
         </form>
       </Dialog>
       <Dialog open={categoryDialogOpen} onClose={() => setCategoryDialogOpen(false)} fullWidth maxWidth="xs">
