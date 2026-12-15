@@ -19,6 +19,7 @@ import {
   MenuBookOutlined,
   MoreHoriz,
   NotificationsNoneOutlined,
+  PersonAddAlt1,
   Search,
   SettingsOutlined,
   TodayOutlined,
@@ -81,6 +82,9 @@ export default function AdminPage() {
   const queryClient = useQueryClient();
   const [loginEmail, setLoginEmail] = useState("");
   const [loginPassword, setLoginPassword] = useState("");
+  const [registrationName, setRegistrationName] = useState("");
+  const [isRegistering, setIsRegistering] = useState(false);
+  const [registrationMessage, setRegistrationMessage] = useState("");
   const [appointmentPage, setAppointmentPage] = useState(1);
   const [appointmentDate, setAppointmentDate] = useState("");
   const [appointmentDepartment, setAppointmentDepartment] = useState("Tất cả khoa");
@@ -104,6 +108,12 @@ export default function AdminPage() {
     queryKey: queryKeys.adminMe,
     queryFn: ({ signal }) => apiRequest("/auth/me", { token, signal }),
     enabled: Boolean(token),
+    retry: false,
+  });
+  const usersQuery = useQuery({
+    queryKey: queryKeys.adminUsers,
+    queryFn: ({ signal }) => apiRequest("/admin/users", { token, signal }),
+    enabled: Boolean(token) && userQuery.data?.role === "admin",
     retry: false,
   });
   const postsQuery = useQuery({
@@ -165,6 +175,20 @@ export default function AdminPage() {
       queryClient.invalidateQueries({ queryKey: ["admin"] });
     },
   });
+  const registrationMutation = useMutation({
+    mutationFn: (details) => apiRequest("/auth/register", {
+      method: "POST",
+      body: JSON.stringify(details),
+    }),
+    onSuccess: (result) => {
+      setRegistrationMessage(result.message);
+      setLoginPassword("");
+    },
+  });
+  const approveUserMutation = useMutation({
+    mutationFn: (id) => apiRequest(`/admin/users/${id}/approve`, { method: "PATCH", token }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.adminUsers }),
+  });
   const postMutation = useMutation({
     mutationFn: ({ id, body }) => apiRequest(id ? `/admin/posts/${id}` : "/admin/posts", {
       method: id ? "PUT" : "POST",
@@ -223,6 +247,8 @@ export default function AdminPage() {
   const news = postsQuery.data?.items ?? EMPTY_LIST;
   const banners = bannersQuery.data ?? EMPTY_LIST;
   const categories = categoriesQuery.data ?? EMPTY_LIST;
+  const registeredUsers = usersQuery.data ?? EMPTY_LIST;
+  const pendingUserCount = registeredUsers.filter((item) => item.role === "editor" && !item.is_active).length;
   const role = user?.role;
   const dataError = [
     postsQuery.error,
@@ -230,6 +256,7 @@ export default function AdminPage() {
     categoriesQuery.error,
     departmentsQuery.error,
     appointmentsQuery.error,
+    usersQuery.error,
   ].find(Boolean)?.message;
 
   const filteredAppointments = appointments;
@@ -450,6 +477,40 @@ export default function AdminPage() {
     }
   }
 
+  async function register(event) {
+    event.preventDefault();
+    setRequestError("");
+    setRegistrationMessage("");
+    try {
+      await registrationMutation.mutateAsync({
+        full_name: registrationName.trim(),
+        email: loginEmail.trim(),
+        password: loginPassword,
+      });
+      setIsRegistering(false);
+    } catch (error) {
+      setRequestError(error.message);
+    }
+  }
+
+  async function approveUser(id) {
+    setRequestError("");
+    try {
+      await approveUserMutation.mutateAsync(id);
+      setToast("Đã duyệt tài khoản biên tập viên.");
+    } catch (error) {
+      setRequestError(error.message);
+    }
+  }
+
+  function toggleRegistration() {
+    setIsRegistering((current) => !current);
+    setRegistrationMessage("");
+    setRequestError("");
+    registrationMutation.reset();
+    loginMutation.reset();
+  }
+
   function logout() {
     window.localStorage.removeItem("an-tam-token");
     window.dispatchEvent(new Event("an-tam-token-change"));
@@ -463,6 +524,7 @@ export default function AdminPage() {
     news: "Quản lý bài viết",
     categories: "Chuyên mục",
     banners: "Quản lý slide",
+    users: "Quản lý người dùng",
   }[activeTab];
 
   if (token && userQuery.isPending) {
@@ -488,12 +550,47 @@ export default function AdminPage() {
   if (!token || !user) {
     return (
       <main className="container section" style={{ maxWidth: 480 }}>
-        <form className="booking-form-card booking-form" onSubmit={login}>
-          <div className="booking-form-heading"><h1>Đăng nhập quản trị</h1><p>Sử dụng tài khoản admin hoặc editor đã được cấp.</p></div>
-          {(requestError || loginMutation.error) && <Alert severity="error">{requestError || loginMutation.error.message}</Alert>}
-          <TextField label="Email" type="email" value={loginEmail} onChange={(event) => setLoginEmail(event.target.value)} required fullWidth />
-          <TextField label="Mật khẩu" type="password" value={loginPassword} onChange={(event) => setLoginPassword(event.target.value)} required fullWidth />
-          <Button type="submit" variant="contained" className="button-primary">Đăng nhập</Button>
+        <form className="booking-form-card booking-form" onSubmit={isRegistering ? register : login}>
+          <div className="booking-form-heading">
+            <h1>{isRegistering ? "Đăng ký tài khoản biên tập" : "Đăng nhập quản trị"}</h1>
+            <p>{isRegistering ? "Yêu cầu đăng ký cần được Admin duyệt trước khi sử dụng." : "Sử dụng tài khoản admin hoặc editor đã được cấp."}</p>
+          </div>
+          {registrationMessage && <Alert severity="success">{registrationMessage}</Alert>}
+          {(requestError || (isRegistering ? registrationMutation.error : loginMutation.error)) && (
+            <Alert severity="error">{requestError || (isRegistering ? registrationMutation.error.message : loginMutation.error.message)}</Alert>
+          )}
+          {isRegistering && (
+            <TextField
+              label="Họ và tên"
+              value={registrationName}
+              onChange={(event) => setRegistrationName(event.target.value)}
+              required
+              fullWidth
+              slotProps={{ htmlInput: { maxLength: 100 } }}
+            />
+          )}
+          <TextField label="Email" type="email" value={loginEmail} onChange={(event) => setLoginEmail(event.target.value)} required fullWidth slotProps={{ htmlInput: { maxLength: 150, autoComplete: "email" } }} />
+          <TextField
+            label="Mật khẩu"
+            type="password"
+            value={loginPassword}
+            onChange={(event) => setLoginPassword(event.target.value)}
+            required
+            fullWidth
+            slotProps={{ htmlInput: { minLength: isRegistering ? 8 : undefined, maxLength: 72, autoComplete: isRegistering ? "new-password" : "current-password" } }}
+            helperText={isRegistering ? "Từ 8 đến 72 ký tự" : ""}
+          />
+          <Button
+            type="submit"
+            variant="contained"
+            className="button-primary"
+            disabled={loginMutation.isPending || registrationMutation.isPending}
+          >
+            {isRegistering ? "Gửi yêu cầu đăng ký" : "Đăng nhập"}
+          </Button>
+          <Button type="button" onClick={toggleRegistration}>
+            {isRegistering ? "Đã có tài khoản? Đăng nhập" : "Đăng ký tài khoản biên tập"}
+          </Button>
           <Button component={Link} href="/">Quay lại trang chủ</Button>
         </form>
       </main>
@@ -520,6 +617,11 @@ export default function AdminPage() {
         <button className={`side-nav-item${activeTab === "banners" ? " selected" : ""}`} onClick={() => setActiveTab("banners")}>
           <ImageOutlined /><span>Quản lý slide</span>
         </button>
+        {role === "admin" && (
+          <button className={`side-nav-item${activeTab === "users" ? " selected" : ""}`} onClick={() => setActiveTab("users")}>
+            <PersonAddAlt1 /><span>Quản lý người dùng</span><span className="side-nav-count">{pendingUserCount}</span>
+          </button>
+        )}
         <div className="sidebar-label sidebar-label-lower">HỆ THỐNG</div>
         <button className="side-nav-item" onClick={() => setToast("Thiết lập tài khoản demo.")}><SettingsOutlined /><span>Cài đặt</span></button>
         <div className="sidebar-bottom">
@@ -543,7 +645,7 @@ export default function AdminPage() {
             <div>
               <div className="admin-greeting">{displayDate(new Date())}</div>
               <h1>{activeTabTitle}</h1>
-              <p>{activeTab === "appointments" ? "Theo dõi và xử lý yêu cầu đặt lịch khám của khách hàng." : activeTab === "news" ? "Quản lý nội dung tin tức và cập nhật kiến thức sức khỏe." : activeTab === "categories" ? "Sắp xếp nội dung theo từng chủ đề sức khỏe." : "Quản lý hình ảnh hiển thị trên slide trang chủ."}</p>
+              <p>{activeTab === "appointments" ? "Theo dõi và xử lý yêu cầu đặt lịch khám của khách hàng." : activeTab === "news" ? "Quản lý nội dung tin tức và cập nhật kiến thức sức khỏe." : activeTab === "categories" ? "Sắp xếp nội dung theo từng chủ đề sức khỏe." : activeTab === "banners" ? "Quản lý hình ảnh hiển thị trên slide trang chủ." : "Quản lý tài khoản và duyệt yêu cầu đăng ký Biên tập."}</p>
             </div>
             <div className="admin-heading-actions">
               {activeTab === "news" && <Button onClick={startCreateArticle} variant="contained" startIcon={<Add />} className="button-primary">Tạo bài viết</Button>}
@@ -564,6 +666,7 @@ export default function AdminPage() {
               <Tab value="news" label="Bài viết" />
               <Tab value="categories" label="Chuyên mục" />
               <Tab value="banners" label="Slide" />
+              {role === "admin" && <Tab value="users" label={<span>Người dùng <em>{pendingUserCount}</em></span>} />}
             </Tabs>
             <span className="demo-badge"><span /> Đã kết nối</span>
           </div>
@@ -680,6 +783,49 @@ export default function AdminPage() {
                         </tr>
                       ))}
                     {!bannersQuery.isPending && bannersQuery.data && !banners.length && <tr><td colSpan={6}><div className="table-empty"><ImageOutlined /><strong>Chưa có slide nào</strong><span>Thêm slide để hiển thị ảnh trên trang chủ.</span></div></td></tr>}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          )}
+          {activeTab === "users" && role === "admin" && (
+            <section className="admin-panel">
+              <div className="panel-heading">
+                <div><h2>Tài khoản người dùng <span className="panel-count">{usersQuery.isPending ? <Skeleton width={24} /> : registeredUsers.length}</span></h2><p>Tài khoản đăng ký mới cần được duyệt trước khi hoạt động.</p></div>
+              </div>
+              <div className="table-scroll">
+                <table className="admin-table">
+                  <thead><tr><th>HỌ VÀ TÊN</th><th>EMAIL</th><th>VAI TRÒ</th><th>TRẠNG THÁI</th><th>NGÀY TẠO</th><th>THAO TÁC</th></tr></thead>
+                  <tbody>
+                    {usersQuery.isPending
+                      ? Array.from({ length: 3 }, (_, index) => <tr key={index}><td colSpan={6}><Skeleton variant="text" /></td></tr>)
+                      : registeredUsers.map((registeredUser) => (
+                        <tr key={registeredUser.id}>
+                          <td><strong>{registeredUser.full_name}</strong></td>
+                          <td>{registeredUser.email}</td>
+                          <td>{registeredUser.role === "admin" ? "Quản trị viên" : "Biên tập viên"}</td>
+                          <td><Chip
+                            label={registeredUser.is_active ? "Đang hoạt động" : "Chờ duyệt"}
+                            className={`status-chip ${registeredUser.is_active ? "status-confirmed" : "status-pending"}`}
+                            size="small"
+                          /></td>
+                          <td>{displayDate(registeredUser.created_at)}</td>
+                          <td>{registeredUser.role === "editor" && !registeredUser.is_active
+                            ? <Button
+                              onClick={() => approveUser(registeredUser.id)}
+                              variant="contained"
+                              size="small"
+                              className="button-primary"
+                              disabled={approveUserMutation.isPending}
+                            >
+                              {approveUserMutation.isPending && approveUserMutation.variables === registeredUser.id ? "Đang duyệt..." : "Duyệt"}
+                            </Button>
+                            : "—"}</td>
+                        </tr>
+                      ))}
+                    {!usersQuery.isPending && !registeredUsers.length && (
+                      <tr><td colSpan={6}><div className="table-empty"><PersonAddAlt1 /><strong>Chưa có tài khoản</strong><span>Tài khoản đăng ký mới sẽ hiển thị tại đây.</span></div></td></tr>
+                    )}
                   </tbody>
                 </table>
               </div>
