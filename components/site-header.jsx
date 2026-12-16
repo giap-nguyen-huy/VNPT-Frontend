@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import Image from "next/image";
+import { useState } from "react";
 import {
   ArrowForward,
   KeyboardArrowDown,
@@ -12,6 +13,7 @@ import { useQuery } from "@tanstack/react-query";
 import { queryKeys } from "../lib/query-keys";
 
 export default function SiteHeader() {
+  const [openMenuId, setOpenMenuId] = useState(null);
   const homeQuery = useQuery({
     queryKey: queryKeys.home,
     queryFn: ({ signal }) => apiRequest("/home", { signal }),
@@ -66,13 +68,38 @@ export default function SiteHeader() {
           ) : parentMenus.map((item) => {
             const children = menusByParentId.get(item.id) || [];
             return (
-              <div className="main-nav-item" key={item.id}>
-                <Link className={item.url === "/" ? "active" : ""} href={item.url || "/"}>
-                  {item.title}
-                  {children.length > 0 && <KeyboardArrowDown className="submenu-indicator" aria-hidden="true" />}
-                </Link>
+              <div
+                className={`main-nav-item${openMenuId === item.id ? " submenu-open" : ""}`}
+                key={item.id}
+                onMouseEnter={() => {
+                  if (children.length) setOpenMenuId(item.id);
+                }}
+                onMouseLeave={() => {
+                  if (openMenuId === item.id) setOpenMenuId(null);
+                }}
+                onBlur={(event) => {
+                  if (!event.currentTarget.contains(event.relatedTarget)) setOpenMenuId(null);
+                }}
+              >
+                {children.length > 0 ? (
+                  <button
+                    type="button"
+                    aria-haspopup="true"
+                    aria-expanded={openMenuId === item.id}
+                    aria-controls={`submenu-${item.id}`}
+                    onFocus={() => setOpenMenuId(item.id)}
+                    onClick={() => setOpenMenuId((current) => current === item.id ? null : item.id)}
+                  >
+                    {item.title}
+                    <KeyboardArrowDown className="submenu-indicator" aria-hidden="true" />
+                  </button>
+                ) : (
+                  <Link className={item.url === "/" ? "active" : ""} href={item.url || "/"}>
+                    {item.title}
+                  </Link>
+                )}
                 {children.length > 0 && (
-                  <ul className="submenu">
+                  <ul className="submenu" id={`submenu-${item.id}`}>
                     {children.map((child) => (
                       <li key={child.id}>
                         <Link href={child.url || "/"}>{child.title}</Link>

@@ -56,12 +56,13 @@ button, input, textarea, select { font: inherit; }
 .main-nav { display: flex; align-items: center; gap: clamp(18px, 3vw, 38px); }
 .nav-loading { display: flex; align-items: center; gap: clamp(18px, 3vw, 38px); }
 .main-nav-item { position: relative; }
-.main-nav-item > a { display: flex; align-items: center; gap: 2px; position: relative; padding: 10px 0; color: #54635f; font-size: 13px; font-weight: 600; transition: color .2s ease; }
-.main-nav-item > a:hover, .main-nav-item > a.active { color: var(--teal); }
+.main-nav-item > a, .main-nav-item > button { display: flex; align-items: center; gap: 2px; position: relative; padding: 10px 0; color: #54635f; font-size: 13px; font-weight: 600; transition: color .2s ease; }
+.main-nav-item > button { border: 0; background: transparent; font-family: inherit; cursor: pointer; }
+.main-nav-item > a:hover, .main-nav-item > a.active, .main-nav-item > button:hover { color: var(--teal); }
 .main-nav-item > a.active::after { position: absolute; right: 0; bottom: 1px; left: 0; height: 2px; border-radius: 2px; background: var(--teal); content: ""; }
 .submenu-indicator { font-size: 17px; }
 .submenu { position: absolute; top: 100%; left: -14px; z-index: 5; display: none; min-width: 210px; margin: 0; padding: 7px; list-style: none; border: 1px solid var(--line); border-radius: 9px; background: #fff; box-shadow: 0 12px 28px #2033301c; }
-.main-nav-item:hover .submenu, .main-nav-item:focus-within .submenu { display: block; }
+.main-nav-item.submenu-open .submenu { display: block; }
 .submenu a { display: block; padding: 10px 12px; border-radius: 6px; color: #54635f; font-size: 12px; font-weight: 500; transition: color .2s ease, background .2s ease; }
 .submenu a:hover, .submenu a:focus-visible { background: var(--mint); color: var(--teal); }
 .nav-actions { display: flex; align-items: center; gap: 11px; }
