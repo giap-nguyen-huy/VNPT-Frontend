@@ -4,7 +4,7 @@ import SiteFooter from "../../../components/site-footer";
 import SiteHeader from "../../../components/site-header";
 
 const historyImage =
-  "https://benhvienhuongson.vn/readfile/640px/autopx/uploads/1192020-1-15%2016-54-55.png";
+  "/image_gioi_thieu_chung.jpg";
 
 export const metadata = {
   title: "Giới thiệu chung",

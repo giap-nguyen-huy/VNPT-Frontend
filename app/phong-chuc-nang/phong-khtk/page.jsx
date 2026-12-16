@@ -2,7 +2,7 @@ import Image from "next/image";
 import DepartmentPageLayout from "../../../components/department-page-layout";
 
 const organizationChart =
-  "https://benhvienhuongson.vn/readfile/640px/autopx/uploads/167a.jpg";
+  "/image_co_cau_to_chuc.jpg";
 
 export const metadata = {
   title: "Phòng Kế hoạch Tổng hợp",

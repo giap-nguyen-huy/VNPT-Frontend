@@ -4,7 +4,7 @@ import SiteFooter from "../../../components/site-footer";
 import SiteHeader from "../../../components/site-header";
 
 const organizationChart =
-  "https://benhvienhuongson.vn/readfile/640px/autopx/uploads/858So%20do%20to%20chuc%20TTYT.png";
+  "/image_co_cau_to_chuc.jpg";
 
 export const metadata = {
   title: "Cơ cấu tổ chức",
