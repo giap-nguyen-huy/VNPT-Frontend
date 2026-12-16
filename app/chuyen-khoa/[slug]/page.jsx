@@ -1,75 +1,76 @@
+import { Suspense } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ImageOutlined } from "@mui/icons-material";
+import { Skeleton } from "@mui/material";
 import SiteFooter from "../../../components/site-footer";
 import SiteHeader from "../../../components/site-header";
+import { apiRequest, uploadUrl } from "../../../lib/api";
+import SpecialtyDescription from "./specialty-description";
 
-const specialties = [
-  { slug: "khoa-duoc", title: "Khoa Dược", imageUrl: "/quyen-bo-truong-nguyen-thanh-long-kiem-tra-cong-tac-y-te-tai-ha-tinh1602767625.webp" },
-  { slug: "khoa-nhiet-doi", title: "Khoa Nhiệt đới", imageUrl: "/quyen-bo-truong-nguyen-thanh-long-kiem-tra-cong-tac-y-te-tai-ha-tinh1602767625.webp" },
-  { slug: "khoa-ngoai", title: "Khoa Ngoại", imageUrl: "/quyen-bo-truong-nguyen-thanh-long-kiem-tra-cong-tac-y-te-tai-ha-tinh1602767625.webp" },
-  { slug: "khoa-san", title: "Khoa Sản", imageUrl: "/quyen-bo-truong-nguyen-thanh-long-kiem-tra-cong-tac-y-te-tai-ha-tinh1602767625.webp" },
-  { slug: "khoa-3-ck", title: "Khoa 3 CK", imageUrl: "/quyen-bo-truong-nguyen-thanh-long-kiem-tra-cong-tac-y-te-tai-ha-tinh1602767625.webp" },
-  { slug: "khoa-hssc-nhi", title: "Khoa HSSC - Nhi", imageUrl: "/quyen-bo-truong-nguyen-thanh-long-kiem-tra-cong-tac-y-te-tai-ha-tinh1602767625.webp" },
-  { slug: "khoa-noi", title: "Khoa Nội", imageUrl: "/quyen-bo-truong-nguyen-thanh-long-kiem-tra-cong-tac-y-te-tai-ha-tinh1602767625.webp" },
-  { slug: "khoa-yhct", title: "Khoa YHCT", imageUrl: "/quyen-bo-truong-nguyen-thanh-long-kiem-tra-cong-tac-y-te-tai-ha-tinh1602767625.webp" },
-  { slug: "khoa-can-lam-sang", title: "Khoa Cận lâm sàng", imageUrl: "/quyen-bo-truong-nguyen-thanh-long-kiem-tra-cong-tac-y-te-tai-ha-tinh1602767625.webp" },
-];
+export const metadata = {
+  title: "Chuyên khoa",
+};
 
-const specialtyBySlug = Object.fromEntries(
-  specialties.map((specialty) => [specialty.slug, specialty])
-);
-
-export function generateStaticParams() {
-  return specialties.map(({ slug }) => ({ slug }));
+async function getDepartment(slug) {
+  const departments = await apiRequest("/departments", { cache: "no-store" });
+  return departments.find((department) => department.slug === slug);
 }
 
-export async function generateMetadata({ params }) {
+async function SpecialtyContent({ params }) {
   const { slug } = await params;
-  return { title: specialtyBySlug[slug]?.title || "Chuyên khoa" };
+  const department = await getDepartment(slug);
+
+  if (!department) notFound();
+
+  return (
+    <main className="inner-page specialty-page">
+      <section className="page-banner news-banner specialty-banner">
+        <div className="container">
+          <span className="section-kicker">Chuyên khoa</span>
+          <h1>{department.name}</h1>
+          {department.summary && <p>{department.summary}</p>}
+          <div className="breadcrumb">
+            <Link href="/">Trang chủ</Link>
+            <span>/</span>
+            <span>Chuyên khoa</span>
+            <span>/</span>
+            <strong>{department.name}</strong>
+          </div>
+        </div>
+      </section>
+      <section className="container specialty-image-section">
+        {department.image_url ? (
+          <Image
+            src={uploadUrl(department.image_url)}
+            alt={department.name}
+            width={1200}
+            height={700}
+            unoptimized
+          />
+        ) : (
+          <div className="specialty-image-placeholder" role="img" aria-label={`Vị trí ảnh ${department.name}`}>
+            <ImageOutlined aria-hidden="true" />
+            <span>Ảnh chuyên khoa sẽ được bổ sung</span>
+          </div>
+        )}
+      </section>
+      <section className="container department-content-section">
+        <h2>Giới thiệu {department.name}</h2>
+        <SpecialtyDescription content={department.description || ""} />
+      </section>
+    </main>
+  );
 }
 
-export default async function SpecialtyPage({ params }) {
-  const { slug } = await params;
-  const specialty = specialtyBySlug[slug];
-
-  if (!specialty) notFound();
-
+export default function SpecialtyPage({ params }) {
   return (
     <>
       <SiteHeader />
-      <main className="inner-page specialty-page">
-        <section className="page-banner news-banner specialty-banner">
-          <div className="container">
-            <span className="section-kicker">Chuyên khoa</span>
-            <h1>{specialty.title}</h1>
-            <div className="breadcrumb">
-              <Link href="/">Trang chủ</Link>
-              <span>/</span>
-              <span>Chuyên khoa</span>
-              <span>/</span>
-              <strong>{specialty.title}</strong>
-            </div>
-          </div>
-        </section>
-        <section className="container specialty-image-section">
-          {specialty.imageUrl ? (
-            <Image
-              src={specialty.imageUrl}
-              alt={specialty.title}
-              width={1200}
-              height={700}
-              unoptimized
-            />
-          ) : (
-            <div className="specialty-image-placeholder" role="img" aria-label={`Vị trí ảnh ${specialty.title}`}>
-              <ImageOutlined aria-hidden="true" />
-              <span>Ảnh chuyên khoa sẽ được bổ sung</span>
-            </div>
-          )}
-        </section>
-      </main>
+      <Suspense fallback={<main className="inner-page specialty-page"><div className="container section" aria-label="Đang tải chuyên khoa" aria-busy="true"><Skeleton variant="text" width={220} /><Skeleton variant="text" width="60%" height={64} sx={{ mt: 3 }} /><Skeleton variant="rectangular" height={380} sx={{ mt: 4, borderRadius: 2 }} /><Skeleton variant="text" sx={{ mt: 3 }} /><Skeleton variant="text" width="92%" /></div></main>}>
+        <SpecialtyContent params={params} />
+      </Suspense>
       <SiteFooter />
     </>
   );

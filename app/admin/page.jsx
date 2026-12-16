@@ -23,6 +23,7 @@ import {
   FormatQuote,
   FormatUnderlined,
   ImageOutlined,
+  LocalHospitalOutlined,
   MenuBookOutlined,
   MoreHoriz,
   NotificationsNoneOutlined,
@@ -84,7 +85,7 @@ function statusClass(status) {
   return status === "confirmed" ? "status-confirmed" : status === "cancelled" ? "status-cancelled" : "status-pending";
 }
 
-function ArticleEditor({ value, onChange }) {
+function ArticleEditor({ value, onChange, label = "Nội dung bài viết", placeholder = "Nhập nội dung bài viết..." }) {
   const editorRef = useRef(null);
 
   useEffect(() => {
@@ -134,7 +135,7 @@ function ArticleEditor({ value, onChange }) {
 
   return (
     <div className="article-editor-field">
-      <label id="article-content-label">Nội dung bài viết</label>
+      <label id="article-content-label">{label}</label>
       <div className="article-editor">
         <div className="article-editor-toolbar" role="toolbar" aria-label="Định dạng nội dung">
           <IconButton type="button" size="small" title="In đậm" aria-label="In đậm" onMouseDown={preventEditorBlur} onClick={() => runCommand("bold")}><FormatBold /></IconButton>
@@ -155,7 +156,7 @@ function ArticleEditor({ value, onChange }) {
           role="textbox"
           aria-multiline="true"
           aria-labelledby="article-content-label"
-          data-placeholder="Nhập nội dung bài viết..."
+          data-placeholder={placeholder}
           onInput={(event) => onChange(event.currentTarget.innerHTML)}
           onPaste={handlePaste}
         />
@@ -182,6 +183,23 @@ export default function AdminPage() {
   const [editingArticle, setEditingArticle] = useState(null);
   const [imagePreview, setImagePreview] = useState("");
   const imagePreviewObjectUrl = useRef("");
+  const [departmentDialogOpen, setDepartmentDialogOpen] = useState(false);
+  const [editingDepartment, setEditingDepartment] = useState(null);
+  const [departmentForm, setDepartmentForm] = useState({
+    name: "",
+    slug: "",
+    summary: "",
+    description: "",
+    phone: "",
+    location: "",
+    sortOrder: "0",
+    isFeatured: "0",
+    acceptsBooking: "1",
+    isActive: "1",
+    file: null,
+  });
+  const [departmentImagePreview, setDepartmentImagePreview] = useState("");
+  const departmentImagePreviewObjectUrl = useRef("");
   const [bannerDialogOpen, setBannerDialogOpen] = useState(false);
   const [editingBanner, setEditingBanner] = useState(null);
   const [bannerForm, setBannerForm] = useState({ title: "", linkUrl: "", sortOrder: "0", isActive: "1", file: null });
@@ -251,6 +269,7 @@ export default function AdminPage() {
   useEffect(() => () => {
     if (imagePreviewObjectUrl.current) URL.revokeObjectURL(imagePreviewObjectUrl.current);
     if (bannerPreviewObjectUrl.current) URL.revokeObjectURL(bannerPreviewObjectUrl.current);
+    if (departmentImagePreviewObjectUrl.current) URL.revokeObjectURL(departmentImagePreviewObjectUrl.current);
   }, []);
   const loginMutation = useMutation({
     mutationFn: (credentials) => apiRequest("/auth/login", {
@@ -284,6 +303,18 @@ export default function AdminPage() {
       body,
     }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.adminPosts }),
+  });
+  const departmentMutation = useMutation({
+    mutationFn: ({ id, body }) => apiRequest(id ? `/admin/departments/${id}` : "/admin/departments", {
+      method: id ? "PUT" : "POST",
+      token,
+      body,
+    }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.adminDepartments });
+      queryClient.invalidateQueries({ queryKey: queryKeys.departments });
+      queryClient.invalidateQueries({ queryKey: queryKeys.home });
+    },
   });
   const deletePostMutation = useMutation({
     mutationFn: (id) => apiRequest(`/admin/posts/${id}`, { method: "DELETE", token }),
@@ -438,6 +469,104 @@ export default function AdminPage() {
     try {
       await deletePostMutation.mutateAsync(id);
       setToast("Đã xóa bài viết.");
+    } catch (error) {
+      setRequestError(error.message);
+    }
+  }
+
+  function clearDepartmentImagePreview() {
+    if (departmentImagePreviewObjectUrl.current) {
+      URL.revokeObjectURL(departmentImagePreviewObjectUrl.current);
+      departmentImagePreviewObjectUrl.current = "";
+    }
+    setDepartmentImagePreview("");
+  }
+
+  function startCreateDepartment() {
+    setEditingDepartment(null);
+    clearDepartmentImagePreview();
+    setRequestError("");
+    setDepartmentForm({
+      name: "",
+      slug: "",
+      summary: "",
+      description: "",
+      phone: "",
+      location: "",
+      sortOrder: String(departments.length),
+      isFeatured: "0",
+      acceptsBooking: "1",
+      isActive: "1",
+      file: null,
+    });
+    setDepartmentDialogOpen(true);
+  }
+
+  function startEditDepartment(department) {
+    setEditingDepartment(department);
+    clearDepartmentImagePreview();
+    setRequestError("");
+    setDepartmentImagePreview(department.image_url ? uploadUrl(department.image_url) : "");
+    setDepartmentForm({
+      name: department.name,
+      slug: department.slug,
+      summary: department.summary || "",
+      description: department.description || "",
+      phone: department.phone || "",
+      location: department.location || "",
+      sortOrder: String(department.sort_order),
+      isFeatured: department.is_featured ? "1" : "0",
+      acceptsBooking: department.accepts_booking ? "1" : "0",
+      isActive: department.is_active ? "1" : "0",
+      file: null,
+    });
+    setDepartmentDialogOpen(true);
+  }
+
+  function handleDepartmentImageUpload(event) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      setToast("Vui lòng chọn tệp hình ảnh.");
+      return;
+    }
+    clearDepartmentImagePreview();
+    departmentImagePreviewObjectUrl.current = URL.createObjectURL(file);
+    setDepartmentImagePreview(departmentImagePreviewObjectUrl.current);
+    setDepartmentForm((form) => ({ ...form, file }));
+  }
+
+  function closeDepartmentDialog() {
+    clearDepartmentImagePreview();
+    setDepartmentDialogOpen(false);
+  }
+
+  async function saveDepartment(event) {
+    event.preventDefault();
+    const name = departmentForm.name.trim();
+    setRequestError("");
+    if (!name) {
+      setRequestError("Vui lòng nhập tên chuyên khoa.");
+      return;
+    }
+
+    const body = new FormData();
+    body.append("name", name);
+    body.append("slug", departmentForm.slug.trim());
+    body.append("summary", departmentForm.summary.trim());
+    body.append("description", departmentForm.description);
+    body.append("phone", departmentForm.phone.trim());
+    body.append("location", departmentForm.location.trim());
+    body.append("sort_order", departmentForm.sortOrder);
+    body.append("is_featured", departmentForm.isFeatured);
+    body.append("accepts_booking", departmentForm.acceptsBooking);
+    body.append("is_active", departmentForm.isActive);
+    if (departmentForm.file) body.append("image", departmentForm.file);
+
+    try {
+      await departmentMutation.mutateAsync({ id: editingDepartment?.id, body });
+      setToast(editingDepartment ? "Đã cập nhật chuyên khoa." : "Đã thêm chuyên khoa.");
+      closeDepartmentDialog();
     } catch (error) {
       setRequestError(error.message);
     }
@@ -618,6 +747,7 @@ export default function AdminPage() {
   const activeTabTitle = {
     appointments: "Lịch hẹn khám",
     news: "Quản lý bài viết",
+    departments: "Quản lý chuyên khoa",
     categories: "Chuyên mục",
     banners: "Quản lý slide",
     users: "Quản lý người dùng",
@@ -707,6 +837,9 @@ export default function AdminPage() {
         <button className={`side-nav-item${activeTab === "news" ? " selected" : ""}`} onClick={() => setActiveTab("news")}>
           <ArticleOutlined /><span>Quản lý bài viết</span>
         </button>
+        <button className={`side-nav-item${activeTab === "departments" ? " selected" : ""}`} onClick={() => setActiveTab("departments")}>
+          <LocalHospitalOutlined /><span>Quản lý chuyên khoa</span>
+        </button>
         <button className={`side-nav-item${activeTab === "categories" ? " selected" : ""}`} onClick={() => setActiveTab("categories")}>
           <CategoryOutlined /><span>Chuyên mục</span>
         </button>
@@ -741,10 +874,11 @@ export default function AdminPage() {
             <div>
               <div className="admin-greeting">{displayDate(new Date())}</div>
               <h1>{activeTabTitle}</h1>
-              <p>{activeTab === "appointments" ? "Theo dõi và xử lý yêu cầu đặt lịch khám của khách hàng." : activeTab === "news" ? "Quản lý nội dung tin tức và cập nhật kiến thức sức khỏe." : activeTab === "categories" ? "Sắp xếp nội dung theo từng chủ đề sức khỏe." : activeTab === "banners" ? "Quản lý hình ảnh hiển thị trên slide trang chủ." : "Quản lý tài khoản và duyệt yêu cầu đăng ký Biên tập."}</p>
+              <p>{activeTab === "appointments" ? "Theo dõi và xử lý yêu cầu đặt lịch khám của khách hàng." : activeTab === "news" ? "Quản lý nội dung tin tức và cập nhật kiến thức sức khỏe." : activeTab === "departments" ? "Quản lý nội dung và hình ảnh hiển thị trên các trang chuyên khoa." : activeTab === "categories" ? "Sắp xếp nội dung theo từng chủ đề sức khỏe." : activeTab === "banners" ? "Quản lý hình ảnh hiển thị trên slide trang chủ." : "Quản lý tài khoản và duyệt yêu cầu đăng ký Biên tập."}</p>
             </div>
             <div className="admin-heading-actions">
               {activeTab === "news" && <Button onClick={startCreateArticle} variant="contained" startIcon={<Add />} className="button-primary">Tạo bài viết</Button>}
+              {activeTab === "departments" && role === "admin" && <Button onClick={startCreateDepartment} variant="contained" startIcon={<Add />} className="button-primary">Thêm chuyên khoa</Button>}
               {activeTab === "categories" && <Button onClick={() => setCategoryDialogOpen(true)} variant="contained" startIcon={<Add />} className="button-primary">Thêm chuyên mục</Button>}
               {activeTab === "banners" && <Button onClick={startCreateBanner} variant="contained" startIcon={<Add />} className="button-primary">Thêm slide</Button>}
             </div>
@@ -760,6 +894,7 @@ export default function AdminPage() {
             <Tabs value={activeTab} onChange={(_, value) => setActiveTab(value)} aria-label="Phân hệ quản trị">
               <Tab value="appointments" label={<span>Lịch hẹn <em>{appointmentsQuery.isPending ? "..." : appointmentTotal}</em></span>} />
               <Tab value="news" label="Bài viết" />
+              <Tab value="departments" label="Chuyên khoa" />
               <Tab value="categories" label="Chuyên mục" />
               <Tab value="banners" label="Slide" />
               {role === "admin" && <Tab value="users" label={<span>Người dùng <em>{pendingUserCount}</em></span>} />}
@@ -835,6 +970,44 @@ export default function AdminPage() {
                 </table>
               </div>
               <div className="table-footer"><span>{postsQuery.isPending ? <Skeleton width={220} /> : <>Hiển thị <strong>{filteredNews.length}</strong> trên tổng số <strong>{news.length}</strong> bài viết</>}</span><Button onClick={startCreateArticle} className="text-button">Tạo bài viết <ArrowForward /></Button></div>
+            </section>
+          )}
+
+          {activeTab === "departments" && (
+            <section className="admin-panel">
+              <div className="panel-heading">
+                <div><h2>Danh sách chuyên khoa <span className="panel-count">{departmentsQuery.isPending ? <Skeleton width={24} /> : departments.length}</span></h2><p>Nội dung, hình ảnh và trạng thái được hiển thị trên trang chuyên khoa tương ứng.</p></div>
+                {role === "admin" && <Button onClick={startCreateDepartment} variant="outlined" startIcon={<Add />}>Thêm chuyên khoa</Button>}
+              </div>
+              <div className="table-scroll">
+                <table className="admin-table">
+                  <thead><tr><th>CHUYÊN KHOA</th><th>ĐƯỜNG DẪN</th><th>THỨ TỰ</th><th>TRẠNG THÁI</th><th>THAO TÁC</th></tr></thead>
+                  <tbody>
+                    {departmentsQuery.isPending
+                      ? Array.from({ length: 4 }, (_, index) => <tr key={index}><td colSpan={5}><Skeleton variant="text" /></td></tr>)
+                      : departments.map((department) => (
+                        <tr key={department.id}>
+                          <td>
+                            <div className="news-title-cell">
+                              {department.image_url
+                                ? <Image src={uploadUrl(department.image_url)} alt="" width={48} height={48} unoptimized />
+                                : <LocalHospitalOutlined />}
+                              <div><strong>{department.name}</strong><small>{department.summary || "Chưa có mô tả ngắn"}</small></div>
+                            </div>
+                          </td>
+                          <td>/chuyen-khoa/{department.slug}</td>
+                          <td>{department.sort_order}</td>
+                          <td><Chip label={department.is_active ? "Đang hiển thị" : "Đã ẩn"} className={`status-chip ${department.is_active ? "status-confirmed" : "status-pending"}`} size="small" /></td>
+                          <td>{role === "admin"
+                            ? <div className="table-actions"><IconButton aria-label={`Sửa ${department.name}`} onClick={() => startEditDepartment(department)}><EditOutlined /></IconButton></div>
+                            : "—"}</td>
+                        </tr>
+                      ))}
+                    {!departmentsQuery.isPending && departmentsQuery.data && !departments.length && <tr><td colSpan={5}><div className="table-empty"><LocalHospitalOutlined /><strong>Chưa có chuyên khoa</strong><span>Thêm chuyên khoa để cập nhật nội dung hiển thị trên trang.</span></div></td></tr>}
+                  </tbody>
+                </table>
+              </div>
+              {role !== "admin" && <Alert severity="info" className="role-note">Chỉ Admin mới có quyền tạo và chỉnh sửa chuyên khoa.</Alert>}
             </section>
           )}
 
@@ -951,6 +1124,52 @@ export default function AdminPage() {
             <FormControl fullWidth><InputLabel id="publish-status-label">Trạng thái</InputLabel><Select labelId="publish-status-label" label="Trạng thái" value={articleForm.status} onChange={(event) => setArticleForm((form) => ({ ...form, status: event.target.value }))}><MenuItem value="draft">Nháp</MenuItem><MenuItem value="published">Xuất bản</MenuItem></Select></FormControl>
           </DialogContent>
           <DialogActions className="admin-dialog-actions"><Button onClick={closeArticleDialog}>Hủy</Button><Button type="submit" variant="contained" className="button-primary">{editingArticle ? "Lưu thay đổi" : articleForm.status === "draft" ? "Lưu bản nháp" : "Xuất bản"}</Button></DialogActions>
+        </form>
+      </Dialog>
+      <Dialog open={departmentDialogOpen} onClose={closeDepartmentDialog} fullWidth maxWidth="md">
+        <form onSubmit={saveDepartment}>
+          <DialogTitle className="admin-dialog-title">{editingDepartment ? "Chỉnh sửa chuyên khoa" : "Thêm chuyên khoa"}<IconButton onClick={closeDepartmentDialog} aria-label="Đóng"><Close /></IconButton></DialogTitle>
+          <DialogContent className="admin-dialog-content">
+            {requestError && <Alert severity="error">{requestError}</Alert>}
+            <TextField autoFocus label="Tên chuyên khoa" value={departmentForm.name} onChange={(event) => setDepartmentForm((form) => ({ ...form, name: event.target.value }))} required fullWidth slotProps={{ htmlInput: { maxLength: 150 } }} />
+            <TextField label="Slug đường dẫn" value={departmentForm.slug} onChange={(event) => setDepartmentForm((form) => ({ ...form, slug: event.target.value }))} helperText="Để trống khi tạo mới để tự sinh từ tên chuyên khoa." fullWidth slotProps={{ htmlInput: { maxLength: 180 } }} />
+            <TextField label="Mô tả ngắn" value={departmentForm.summary} onChange={(event) => setDepartmentForm((form) => ({ ...form, summary: event.target.value }))} multiline minRows={2} fullWidth slotProps={{ htmlInput: { maxLength: 500 } }} />
+            <ArticleEditor
+              label="Nội dung chuyên khoa"
+              placeholder="Nhập nội dung giới thiệu chuyên khoa..."
+              value={departmentForm.description}
+              onChange={(description) => setDepartmentForm((form) => ({ ...form, description }))}
+            />
+            <div className="admin-image-upload">
+              <div className="admin-image-upload-controls"><ImageOutlined /><div><strong>Ảnh chuyên khoa</strong><span>{departmentForm.file || editingDepartment?.image_url ? "Đã chọn hình ảnh" : "PNG, JPG hoặc WEBP"}</span></div><Button component="label" variant="outlined">Tải ảnh lên<input hidden type="file" accept="image/jpeg,image/png,image/webp" onChange={handleDepartmentImageUpload} /></Button></div>
+              {departmentImagePreview && <Image className="admin-image-preview" src={departmentImagePreview} alt="Xem trước ảnh chuyên khoa" width={240} height={150} unoptimized />}
+            </div>
+            <TextField label="Số điện thoại" value={departmentForm.phone} onChange={(event) => setDepartmentForm((form) => ({ ...form, phone: event.target.value }))} fullWidth />
+            <TextField label="Vị trí" value={departmentForm.location} onChange={(event) => setDepartmentForm((form) => ({ ...form, location: event.target.value }))} fullWidth />
+            <TextField label="Thứ tự hiển thị" type="number" value={departmentForm.sortOrder} onChange={(event) => setDepartmentForm((form) => ({ ...form, sortOrder: event.target.value }))} slotProps={{ htmlInput: { min: 0 } }} required fullWidth />
+            <FormControl fullWidth>
+              <InputLabel id="department-featured-label">Hiển thị nổi bật</InputLabel>
+              <Select labelId="department-featured-label" label="Hiển thị nổi bật" value={departmentForm.isFeatured} onChange={(event) => setDepartmentForm((form) => ({ ...form, isFeatured: event.target.value }))}>
+                <MenuItem value="1">Có</MenuItem>
+                <MenuItem value="0">Không</MenuItem>
+              </Select>
+            </FormControl>
+            <FormControl fullWidth>
+              <InputLabel id="department-booking-label">Nhận đặt lịch</InputLabel>
+              <Select labelId="department-booking-label" label="Nhận đặt lịch" value={departmentForm.acceptsBooking} onChange={(event) => setDepartmentForm((form) => ({ ...form, acceptsBooking: event.target.value }))}>
+                <MenuItem value="1">Có</MenuItem>
+                <MenuItem value="0">Không</MenuItem>
+              </Select>
+            </FormControl>
+            <FormControl fullWidth>
+              <InputLabel id="department-active-label">Trạng thái</InputLabel>
+              <Select labelId="department-active-label" label="Trạng thái" value={departmentForm.isActive} onChange={(event) => setDepartmentForm((form) => ({ ...form, isActive: event.target.value }))}>
+                <MenuItem value="1">Đang hiển thị</MenuItem>
+                <MenuItem value="0">Đã ẩn</MenuItem>
+              </Select>
+            </FormControl>
+          </DialogContent>
+          <DialogActions className="admin-dialog-actions"><Button onClick={closeDepartmentDialog}>Hủy</Button><Button type="submit" variant="contained" className="button-primary" disabled={departmentMutation.isPending}>{departmentMutation.isPending ? "Đang lưu..." : editingDepartment ? "Lưu thay đổi" : "Thêm chuyên khoa"}</Button></DialogActions>
         </form>
       </Dialog>
       <Dialog open={bannerDialogOpen} onClose={closeBannerDialog} fullWidth maxWidth="sm">
