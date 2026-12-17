@@ -20,6 +20,30 @@ function normalizePhone(phone) {
   return String(phone || "").replace(/\D/g, "");
 }
 
+const appointmentStatusLabels = {
+  pending: "Chờ xác nhận",
+  confirmed: "Đã xác nhận",
+  cancelled: "Đã hủy",
+};
+
+function formatAppointmentDate(value) {
+  const match = String(value || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!match) return "Chưa có thông tin";
+  const [, year, month, day] = match;
+  const date = new Date(Number(year), Number(month) - 1, Number(day));
+  return new Intl.DateTimeFormat("vi-VN", {
+    weekday: "long",
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  }).format(date);
+}
+
+const appointmentSessionLabels = {
+  morning: "Buổi sáng",
+  afternoon: "Buổi chiều",
+};
+
 export default function AppointmentForm() {
   const departmentsQuery = useQuery({
     queryKey: queryKeys.departments,
@@ -145,7 +169,7 @@ export default function AppointmentForm() {
         <p className="form-privacy">Thông tin đặt lịch sẽ được gửi an toàn đến hệ thống của Trung tâm Y tế huyện Hương Sơn để nhân viên xác nhận.</p>
       </form>
 
-      <form className="booking-form" onSubmit={lookupAppointment} style={{ marginTop: 32, paddingTop: 24, borderTop: "1px solid #e8efec" }}>
+      <form className="booking-form appointment-lookup-form" onSubmit={lookupAppointment}>
         <div className="booking-form-heading">
           <h2>Tra cứu lịch hẹn</h2>
           <p>Nhập số điện thoại và mã lịch hẹn đã nhận.</p>
@@ -153,9 +177,41 @@ export default function AppointmentForm() {
         <TextField label="Số điện thoại" type="tel" value={lookupPhone} onChange={(event) => setLookupPhone(event.target.value)} required fullWidth />
         <TextField label="Mã lịch hẹn" value={lookupCode} onChange={(event) => setLookupCode(event.target.value)} required fullWidth />
         {lookupQuery.isError && <Alert severity="error">{lookupQuery.error.message}</Alert>}
-        {lookupQuery.data && <Alert severity="info">Lịch hẹn <strong>{lookupQuery.data.booking_code}</strong> · {lookupQuery.data.department_name} · {lookupQuery.data.appointment_date} · {lookupQuery.data.status}</Alert>}
+        {lookupQuery.data && (
+          <div className="appointment-lookup-result" role="status" aria-live="polite">
+            <div className="appointment-lookup-result-heading">
+              <div>
+                <span className="appointment-lookup-label">Mã lịch hẹn</span>
+                <strong className="appointment-lookup-code">{lookupQuery.data.booking_code}</strong>
+              </div>
+              <span className={`appointment-lookup-status ${lookupQuery.data.status}`}>
+                <i />
+                {appointmentStatusLabels[lookupQuery.data.status] || "Không xác định"}
+              </span>
+            </div>
+            <div className="appointment-lookup-details">
+              <div>
+                <span className="appointment-lookup-label">Chuyên khoa</span>
+                <strong>{lookupQuery.data.department_name}</strong>
+              </div>
+              <div>
+                <span className="appointment-lookup-label">Ngày khám</span>
+                <strong>{formatAppointmentDate(lookupQuery.data.appointment_date)}</strong>
+              </div>
+              <div>
+                <span className="appointment-lookup-label">Buổi khám</span>
+                <strong>{appointmentSessionLabels[lookupQuery.data.session] || "Chưa có thông tin"}</strong>
+              </div>
+            </div>
+            {lookupQuery.data.admin_note && (
+              <p className="appointment-lookup-note"><strong>Ghi chú:</strong> {lookupQuery.data.admin_note}</p>
+            )}
+          </div>
+        )}
         {lookupQuery.isFetching && <Skeleton variant="rounded" height={56} aria-label="Đang tải thông tin lịch hẹn" />}
-        <Button type="submit" variant="outlined" disabled={lookupQuery.isFetching}>{lookupQuery.isFetching ? "Đang tra cứu..." : "Tra cứu"}</Button>
+        <Button type="submit" variant="contained" className="button-primary" disabled={lookupQuery.isFetching}>
+          {lookupQuery.isFetching ? "Đang tra cứu..." : "Tra cứu lịch hẹn"}
+        </Button>
       </form>
     </section>
   );

@@ -435,6 +435,19 @@ button, input, textarea, select { font: inherit; }
 .booking-form-foot .button-primary { flex-shrink: 0; }
 .form-privacy { margin: -4px 0 0; color: #9aa49f; font-size: 10px; line-height: 1.6; }
 .booking-success { font-size: 10px; }
+.appointment-lookup-form { margin-top: 32px; padding-top: 24px; border-top: 1px solid #e8efec; }
+.appointment-lookup-result { display: grid; gap: 18px; padding: 18px; border: 1px solid #dcece5; border-radius: 12px; background: linear-gradient(135deg, #f3fbf7, #fff); }
+.appointment-lookup-result-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 14px; border-bottom: 1px solid #e2eee8; }
+.appointment-lookup-label { display: block; margin-bottom: 5px; color: #7d8c86; font-size: 10px; }
+.appointment-lookup-code { color: #087c68; font-size: 18px; letter-spacing: .06em; }
+.appointment-lookup-status { display: inline-flex; align-items: center; gap: 7px; padding: 7px 10px; border-radius: 20px; background: #e8f4ec; color: #43835c; font-size: 11px; font-weight: 700; white-space: nowrap; }
+.appointment-lookup-status i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.appointment-lookup-status.pending { background: #fff5e7; color: #a87534; }
+.appointment-lookup-status.cancelled { background: #fcebea; color: #b94c46; }
+.appointment-lookup-details { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.appointment-lookup-details > div { min-width: 0; }
+.appointment-lookup-details strong { color: #354740; font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
+.appointment-lookup-note { margin: 0; padding: 10px 12px; border-radius: 8px; background: #fff; color: #5f7069; font-size: 11px; line-height: 1.6; }
 
 /* Admin CMS */
 .admin-shell { display: flex; min-height: 100vh; background: #f6f8f9; color: #263a36; }
@@ -780,6 +793,8 @@ button, input, textarea, select { font: inherit; }
   .booking-callout { margin-top: 22px; }
   .booking-form-card { padding: 21px 17px; }
   .booking-form-heading h2 { font-size: 20px; }
+  .appointment-lookup-result { gap: 14px; padding: 14px; }
+  .appointment-lookup-details { grid-template-columns: 1fr; gap: 12px; }
   .booking-form-foot { align-items: flex-start; flex-direction: column; }
   .booking-form-foot .button-primary { align-self: stretch; }
   .admin-shell { display: block; }
