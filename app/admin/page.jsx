@@ -5,6 +5,7 @@ import Image from "next/image";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
   Add,
+  AddPhotoAlternateOutlined as AddPhotoAlternate,
   ArticleOutlined,
   ArrowForward,
   CalendarMonthOutlined,
@@ -85,8 +86,12 @@ function statusClass(status) {
   return status === "confirmed" ? "status-confirmed" : status === "cancelled" ? "status-cancelled" : "status-pending";
 }
 
-function ArticleEditor({ value, onChange, label = "Nội dung bài viết", placeholder = "Nhập nội dung bài viết..." }) {
+function ArticleEditor({ value, onChange, token, label = "Nội dung bài viết", placeholder = "Nhập nội dung bài viết..." }) {
   const editorRef = useRef(null);
+  const imageInputRef = useRef(null);
+  const savedRangeRef = useRef(null);
+  const [isUploadingImage, setIsUploadingImage] = useState(false);
+  const [imageUploadError, setImageUploadError] = useState("");
 
   useEffect(() => {
     const editor = editorRef.current;
@@ -133,6 +138,61 @@ function ArticleEditor({ value, onChange, label = "Nội dung bài viết", plac
     onChange(editorRef.current?.innerHTML || "");
   }
 
+  function saveSelection() {
+    const selection = window.getSelection();
+    if (!selection?.rangeCount) return;
+    const range = selection.getRangeAt(0);
+    if (editorRef.current?.contains(range.commonAncestorContainer)) {
+      savedRangeRef.current = range.cloneRange();
+    }
+  }
+
+  function openImagePicker() {
+    saveSelection();
+    imageInputRef.current?.click();
+  }
+
+  async function handleEditorImageUpload(event) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      setImageUploadError("Vui lòng chọn tệp hình ảnh.");
+      return;
+    }
+
+    setImageUploadError("");
+    setIsUploadingImage(true);
+    try {
+      const body = new FormData();
+      body.append("image", file);
+      const result = await apiRequest("/admin/upload", {
+        method: "POST",
+        token,
+        body,
+      });
+
+      const editor = editorRef.current;
+      if (!editor) return;
+      editor.focus();
+      if (savedRangeRef.current) {
+        const selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(savedRangeRef.current);
+      }
+      document.execCommand(
+        "insertHTML",
+        false,
+        `<p><img src="${DOMPurify.sanitize(result.url)}" alt="" style="max-width:100%;height:auto;" /></p>`
+      );
+      onChange(editor.innerHTML);
+    } catch (error) {
+      setImageUploadError(error.message || "Không thể tải ảnh lên.");
+    } finally {
+      setIsUploadingImage(false);
+    }
+  }
+
   return (
     <div className="article-editor-field">
       <label id="article-content-label">{label}</label>
@@ -147,7 +207,10 @@ function ArticleEditor({ value, onChange, label = "Nội dung bài viết", plac
           <IconButton type="button" size="small" title="Danh sách đánh số" aria-label="Danh sách đánh số" onMouseDown={preventEditorBlur} onClick={() => runCommand("insertOrderedList")}><FormatListNumbered /></IconButton>
           <IconButton type="button" size="small" title="Trích dẫn" aria-label="Trích dẫn" onMouseDown={preventEditorBlur} onClick={() => runCommand("formatBlock", "blockquote")}><FormatQuote /></IconButton>
           <IconButton type="button" size="small" title="Xóa định dạng" aria-label="Xóa định dạng" onMouseDown={preventEditorBlur} onClick={() => runCommand("removeFormat")}><FormatClear /></IconButton>
+          <IconButton type="button" size="small" title={isUploadingImage ? "Đang tải ảnh..." : "Thêm ảnh"} aria-label="Thêm ảnh" disabled={isUploadingImage} onMouseDown={preventEditorBlur} onClick={openImagePicker}><AddPhotoAlternate /></IconButton>
+          <input ref={imageInputRef} hidden type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={handleEditorImageUpload} />
         </div>
+        {imageUploadError && <Alert severity="error" variant="outlined" className="article-editor-upload-error" onClose={() => setImageUploadError("")}>{imageUploadError}</Alert>}
         <div
           ref={editorRef}
           className="article-editor-content"
@@ -158,6 +221,8 @@ function ArticleEditor({ value, onChange, label = "Nội dung bài viết", plac
           aria-labelledby="article-content-label"
           data-placeholder={placeholder}
           onInput={(event) => onChange(event.currentTarget.innerHTML)}
+          onMouseUp={saveSelection}
+          onKeyUp={saveSelection}
           onPaste={handlePaste}
         />
       </div>
@@ -1116,6 +1181,7 @@ export default function AdminPage() {
             <ArticleEditor
               value={articleForm.content}
               onChange={(content) => setArticleForm((form) => ({ ...form, content }))}
+              token={token}
             />
             <div className="admin-image-upload">
               <div className="admin-image-upload-controls"><ImageOutlined /><div><strong>Ảnh đại diện</strong><span>{articleForm.imageEmoji === "🖼️" || editingArticle?.thumbnail_url ? "Đã chọn hình ảnh" : "PNG, JPG hoặc WEBP"}</span></div><Button component="label" variant="outlined">Tải ảnh lên<input hidden type="file" accept="image/*" onChange={handleImageUpload} /></Button></div>
@@ -1139,6 +1205,7 @@ export default function AdminPage() {
               placeholder="Nhập nội dung giới thiệu chuyên khoa..."
               value={departmentForm.description}
               onChange={(description) => setDepartmentForm((form) => ({ ...form, description }))}
+              token={token}
             />
             <div className="admin-image-upload">
               <div className="admin-image-upload-controls"><ImageOutlined /><div><strong>Ảnh chuyên khoa</strong><span>{departmentForm.file || editingDepartment?.image_url ? "Đã chọn hình ảnh" : "PNG, JPG hoặc WEBP"}</span></div><Button component="label" variant="outlined">Tải ảnh lên<input hidden type="file" accept="image/jpeg,image/png,image/webp" onChange={handleDepartmentImageUpload} /></Button></div>
