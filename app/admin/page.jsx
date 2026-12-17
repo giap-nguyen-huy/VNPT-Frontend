@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Add,
   AddPhotoAlternateOutlined as AddPhotoAlternate,
@@ -61,23 +61,6 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "../../lib/query-keys";
 
 const EMPTY_LIST = [];
-
-function subscribeToToken(callback) {
-  window.addEventListener("storage", callback);
-  window.addEventListener("an-tam-token-change", callback);
-  return () => {
-    window.removeEventListener("storage", callback);
-    window.removeEventListener("an-tam-token-change", callback);
-  };
-}
-
-function getTokenSnapshot() {
-  return window.localStorage.getItem("an-tam-token") || "";
-}
-
-function getServerTokenSnapshot() {
-  return "";
-}
 
 function formatDate(date) {
   return displayDate(date);
@@ -272,7 +255,7 @@ function ArticleEditor({ value, onChange, token, label = "Nội dung bài viết
 
 export default function AdminPage() {
   const [activeTab, setActiveTab] = useState("appointments");
-  const token = useSyncExternalStore(subscribeToToken, getTokenSnapshot, getServerTokenSnapshot);
+  const [authState, setAuthState] = useState(false);
   const queryClient = useQueryClient();
   const [loginEmail, setLoginEmail] = useState("");
   const [loginPassword, setLoginPassword] = useState("");
@@ -317,10 +300,11 @@ export default function AdminPage() {
   const [toast, setToast] = useState("");
   const userQuery = useQuery({
     queryKey: queryKeys.adminMe,
-    queryFn: ({ signal }) => apiRequest("/auth/me", { token, signal }),
-    enabled: Boolean(token),
+    queryFn: ({ signal }) => apiRequest("/auth/me", { signal }),
     retry: false,
   });
+  const token = authState || Boolean(userQuery.data);
+  const user = userQuery.data ? { ...userQuery.data, fullName: userQuery.data.full_name } : null;
   const usersQuery = useQuery({
     queryKey: queryKeys.adminUsers,
     queryFn: ({ signal }) => apiRequest("/admin/users", { token, signal }),
@@ -381,9 +365,9 @@ export default function AdminPage() {
       method: "POST",
       body: JSON.stringify(credentials),
     }),
-    onSuccess: (result) => {
-      window.localStorage.setItem("an-tam-token", result.token);
-      window.dispatchEvent(new Event("an-tam-token-change"));
+    onSuccess: () => {
+      setAuthState(true);
+      queryClient.invalidateQueries({ queryKey: queryKeys.adminMe });
       queryClient.invalidateQueries({ queryKey: ["admin"] });
     },
   });
@@ -463,7 +447,6 @@ export default function AdminPage() {
     }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["admin", "appointments"] }),
   });
-  const user = userQuery.data ? { ...userQuery.data, fullName: userQuery.data.full_name } : null;
   const appointments = appointmentsQuery.data?.items ?? EMPTY_LIST;
   const appointmentTotal = appointmentsQuery.data?.pagination.total || 0;
   const appointmentTotalPages = Math.max(1, appointmentsQuery.data?.pagination.totalPages || 1);
@@ -841,10 +824,15 @@ export default function AdminPage() {
     loginMutation.reset();
   }
 
-  function logout() {
-    window.localStorage.removeItem("an-tam-token");
-    window.dispatchEvent(new Event("an-tam-token-change"));
+  async function logout() {
+    try {
+      await apiRequest("/auth/logout", { method: "POST" });
+    } catch (error) {
+      setRequestError(error.message);
+    }
+    setAuthState(false);
     queryClient.removeQueries({ queryKey: ["admin"] });
+    queryClient.removeQueries({ queryKey: queryKeys.adminMe });
   }
 
   const pendingCount = appointments.filter((item) => item.status === "pending").length;
