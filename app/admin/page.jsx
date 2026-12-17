@@ -93,6 +93,7 @@ function ArticleEditor({ value, onChange, token, label = "Nội dung bài viết
   const savedRangeRef = useRef(null);
   const [isUploadingImage, setIsUploadingImage] = useState(false);
   const [imageUploadError, setImageUploadError] = useState("");
+  const [activeFormats, setActiveFormats] = useState({});
 
   useEffect(() => {
     const editor = editorRef.current;
@@ -122,6 +123,43 @@ function ArticleEditor({ value, onChange, token, label = "Nội dung bài viết
     editor.focus();
     document.execCommand(command, false, argument);
     onChange(editor.innerHTML);
+    updateActiveFormats();
+  }
+
+  function isInsideBlock(tagName) {
+    const editor = editorRef.current;
+    const selection = window.getSelection();
+    if (!editor || !selection?.rangeCount || !editor.contains(selection.anchorNode)) return false;
+    let node = selection.anchorNode;
+    if (node.nodeType !== Node.ELEMENT_NODE) node = node.parentElement;
+    return Boolean(node?.closest(tagName));
+  }
+
+  function updateActiveFormats() {
+    const editor = editorRef.current;
+    const selection = window.getSelection();
+    if (!editor || !selection?.rangeCount || !editor.contains(selection.anchorNode)) {
+      setActiveFormats({});
+      return;
+    }
+
+    setActiveFormats({
+      bold: document.queryCommandState("bold"),
+      italic: document.queryCommandState("italic"),
+      underline: document.queryCommandState("underline"),
+      unorderedList: document.queryCommandState("insertUnorderedList"),
+      orderedList: document.queryCommandState("insertOrderedList"),
+      blockquote: isInsideBlock("blockquote"),
+      h2: isInsideBlock("h2"),
+      h3: isInsideBlock("h3"),
+    });
+  }
+
+  function formatButtonProps(format) {
+    return {
+      className: activeFormats[format] ? "article-editor-tool-active" : "",
+      "aria-pressed": Boolean(activeFormats[format]),
+    };
   }
 
   function preventEditorBlur(event) {
@@ -137,6 +175,7 @@ function ArticleEditor({ value, onChange, token, label = "Nội dung bài viết
 
     document.execCommand(clipboardHtml ? "insertHTML" : "insertText", false, pastedContent);
     onChange(editorRef.current?.innerHTML || "");
+    updateActiveFormats();
   }
 
   function saveSelection() {
@@ -199,14 +238,14 @@ function ArticleEditor({ value, onChange, token, label = "Nội dung bài viết
       <label id="article-content-label">{label}</label>
       <div className="article-editor">
         <div className="article-editor-toolbar" role="toolbar" aria-label="Định dạng nội dung">
-          <IconButton type="button" size="small" title="In đậm" aria-label="In đậm" onMouseDown={preventEditorBlur} onClick={() => runCommand("bold")}><FormatBold /></IconButton>
-          <IconButton type="button" size="small" title="In nghiêng" aria-label="In nghiêng" onMouseDown={preventEditorBlur} onClick={() => runCommand("italic")}><FormatItalic /></IconButton>
-          <IconButton type="button" size="small" title="Gạch chân" aria-label="Gạch chân" onMouseDown={preventEditorBlur} onClick={() => runCommand("underline")}><FormatUnderlined /></IconButton>
-          <Button type="button" size="small" onMouseDown={preventEditorBlur} onClick={() => runCommand("formatBlock", "h2")}>H2</Button>
-          <Button type="button" size="small" onMouseDown={preventEditorBlur} onClick={() => runCommand("formatBlock", "h3")}>H3</Button>
-          <IconButton type="button" size="small" title="Danh sách dấu đầu dòng" aria-label="Danh sách dấu đầu dòng" onMouseDown={preventEditorBlur} onClick={() => runCommand("insertUnorderedList")}><FormatListBulleted /></IconButton>
-          <IconButton type="button" size="small" title="Danh sách đánh số" aria-label="Danh sách đánh số" onMouseDown={preventEditorBlur} onClick={() => runCommand("insertOrderedList")}><FormatListNumbered /></IconButton>
-          <IconButton type="button" size="small" title="Trích dẫn" aria-label="Trích dẫn" onMouseDown={preventEditorBlur} onClick={() => runCommand("formatBlock", "blockquote")}><FormatQuote /></IconButton>
+          <IconButton {...formatButtonProps("bold")} type="button" size="small" title="In đậm" aria-label="In đậm" onMouseDown={preventEditorBlur} onClick={() => runCommand("bold")}><FormatBold /></IconButton>
+          <IconButton {...formatButtonProps("italic")} type="button" size="small" title="In nghiêng" aria-label="In nghiêng" onMouseDown={preventEditorBlur} onClick={() => runCommand("italic")}><FormatItalic /></IconButton>
+          <IconButton {...formatButtonProps("underline")} type="button" size="small" title="Gạch chân" aria-label="Gạch chân" onMouseDown={preventEditorBlur} onClick={() => runCommand("underline")}><FormatUnderlined /></IconButton>
+          <Button {...formatButtonProps("h2")} type="button" size="small" onMouseDown={preventEditorBlur} onClick={() => runCommand("formatBlock", "h2")}>H2</Button>
+          <Button {...formatButtonProps("h3")} type="button" size="small" onMouseDown={preventEditorBlur} onClick={() => runCommand("formatBlock", "h3")}>H3</Button>
+          <IconButton {...formatButtonProps("unorderedList")} type="button" size="small" title="Danh sách dấu đầu dòng" aria-label="Danh sách dấu đầu dòng" onMouseDown={preventEditorBlur} onClick={() => runCommand("insertUnorderedList")}><FormatListBulleted /></IconButton>
+          <IconButton {...formatButtonProps("orderedList")} type="button" size="small" title="Danh sách đánh số" aria-label="Danh sách đánh số" onMouseDown={preventEditorBlur} onClick={() => runCommand("insertOrderedList")}><FormatListNumbered /></IconButton>
+          <IconButton {...formatButtonProps("blockquote")} type="button" size="small" title="Trích dẫn" aria-label="Trích dẫn" onMouseDown={preventEditorBlur} onClick={() => runCommand("formatBlock", "blockquote")}><FormatQuote /></IconButton>
           <IconButton type="button" size="small" title="Xóa định dạng" aria-label="Xóa định dạng" onMouseDown={preventEditorBlur} onClick={() => runCommand("removeFormat")}><FormatClear /></IconButton>
           <IconButton type="button" size="small" title={isUploadingImage ? "Đang tải ảnh..." : "Thêm ảnh"} aria-label="Thêm ảnh" disabled={isUploadingImage} onMouseDown={preventEditorBlur} onClick={openImagePicker}>{isUploadingImage ? <CircularProgress size={16} /> : <AddPhotoAlternate />}</IconButton>
           <input ref={imageInputRef} hidden type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={handleEditorImageUpload} />
@@ -221,9 +260,9 @@ function ArticleEditor({ value, onChange, token, label = "Nội dung bài viết
           aria-multiline="true"
           aria-labelledby="article-content-label"
           data-placeholder={placeholder}
-          onInput={(event) => onChange(event.currentTarget.innerHTML)}
-          onMouseUp={saveSelection}
-          onKeyUp={saveSelection}
+          onInput={(event) => { onChange(event.currentTarget.innerHTML); updateActiveFormats(); }}
+          onMouseUp={() => { saveSelection(); updateActiveFormats(); }}
+          onKeyUp={() => { saveSelection(); updateActiveFormats(); }}
           onPaste={handlePaste}
         />
       </div>
