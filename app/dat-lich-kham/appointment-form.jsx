@@ -16,6 +16,10 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest } from "../../lib/api";
 import { queryKeys } from "../../lib/query-keys";
 
+function normalizePhone(phone) {
+  return String(phone || "").replace(/\D/g, "");
+}
+
 export default function AppointmentForm() {
   const departmentsQuery = useQuery({
     queryKey: queryKeys.departments,
@@ -62,7 +66,7 @@ export default function AppointmentForm() {
     try {
       await createAppointment.mutateAsync({
         full_name: formData.get("full_name"),
-        phone: formData.get("phone"),
+        phone: normalizePhone(formData.get("phone")),
         date_of_birth: dateOfBirth || undefined,
         national_id: nationalId || undefined,
         department_id: department,
@@ -80,7 +84,10 @@ export default function AppointmentForm() {
 
   function lookupAppointment(event) {
     event.preventDefault();
-    setLookupCredentials({ phone: lookupPhone, booking_code: lookupCode });
+    setLookupCredentials({
+      phone: normalizePhone(lookupPhone),
+      booking_code: lookupCode.trim(),
+    });
   }
 
   return (

@@ -60,48 +60,16 @@ const leaders = [
   { name: "Nguyễn Văn Điền", role: "Phó Giám đốc", image: "/leaders/pho-giam-doc-3.jpg" },
 ];
 
-function getHomeNewsSections(posts) {
-  const latest = posts.slice(0, 3);
-  const latestIds = new Set(latest.map((post) => post.id));
+const newsSectionDefinitions = [
+  { title: "Tin tức mới nhất", className: "topic-latest", key: "latest" },
+  { title: "Hoạt động chuyên môn", className: "topic-professional", key: "professional" },
+  { title: "Hoạt động cộng đồng", className: "topic-community", key: "community" },
+];
 
-  const professional = posts.filter((post) => {
-    if (latestIds.has(post.id)) return false;
-    const category = `${post.category_name || ""} ${post.category_slug || ""}`.toLocaleLowerCase("vi");
-    return /chuyen.mon|chuyen mon|chuyên môn|y khoa|khoa học|hội nghị|đào tạo|seminar/.test(category);
-  });
-
-  const community = posts.filter((post) => {
-    if (latestIds.has(post.id)) return false;
-    const category = `${post.category_name || ""} ${post.category_slug || ""}`.toLocaleLowerCase("vi");
-    return /cong dong|cộng đồng|từ thiện|thiện nguyện|tuyên truyền|khám.* miễn phí|sự kiện/.test(category);
-  });
-
-  const usedIds = new Set([...latestIds, ...professional.map((post) => post.id), ...community.map((post) => post.id)]);
-  const remaining = posts.filter((post) => !usedIds.has(post.id));
-
-  while (professional.length < 3 && remaining.length) professional.push(remaining.shift());
-  while (community.length < 3 && remaining.length) community.push(remaining.shift());
-
-  return [
-    {
-      title: "Tin tức mới nhất",
-      description: "Cập nhật nhanh thông tin từ Trung tâm.",
-      className: "topic-latest",
-      posts: latest,
-    },
-    {
-      title: "Hoạt động chuyên môn",
-      description: "Sinh hoạt chuyên môn và cập nhật y khoa.",
-      className: "topic-professional",
-      posts: professional.slice(0, 3),
-    },
-    {
-      title: "Hoạt động cộng đồng",
-      description: "Hành trình chăm sóc sức khỏe cộng đồng.",
-      className: "topic-community",
-      posts: community.slice(0, 3),
-    },
-  ];
+function fetchHomePosts(category, signal) {
+  const params = new URLSearchParams({ page: "1", limit: "3" });
+  if (category) params.set("category", category);
+  return apiRequest(`/posts?${params}`, { signal });
 }
 
 export default function Home() {
@@ -109,9 +77,30 @@ export default function Home() {
     queryKey: queryKeys.home,
     queryFn: ({ signal }) => apiRequest("/home", { signal }),
   });
+  const latestPostsQuery = useQuery({
+    queryKey: queryKeys.posts({ page: 1, limit: 3 }),
+    queryFn: ({ signal }) => fetchHomePosts("", signal),
+  });
+  const professionalPostsQuery = useQuery({
+    queryKey: queryKeys.posts({ page: 1, limit: 3, category: "hoat-dong-chuyen-mon" }),
+    queryFn: ({ signal }) => fetchHomePosts("hoat-dong-chuyen-mon", signal),
+  });
+  const communityPostsQuery = useQuery({
+    queryKey: queryKeys.posts({ page: 1, limit: 3, category: "hoat-dong-cong-dong" }),
+    queryFn: ({ signal }) => fetchHomePosts("hoat-dong-cong-dong", signal),
+  });
   const home = homeQuery.data;
   const departments = home?.departments || [];
-  const featuredPosts = home?.featuredPosts || [];
+  const newsSections = newsSectionDefinitions.map((section) => ({
+    ...section,
+    posts: section.key === "latest"
+      ? latestPostsQuery.data?.items || []
+      : section.key === "professional"
+        ? professionalPostsQuery.data?.items || []
+        : communityPostsQuery.data?.items || [],
+  }));
+  const newsIsPending = latestPostsQuery.isPending || professionalPostsQuery.isPending || communityPostsQuery.isPending;
+  const newsError = latestPostsQuery.error || professionalPostsQuery.error || communityPostsQuery.error;
   const banners = home?.banners || [];
   const [activeBannerIndex, setActiveBannerIndex] = useState(0);
   const [isBannerPaused, setIsBannerPaused] = useState(false);
@@ -300,8 +289,9 @@ export default function Home() {
               Xem tất cả bài viết
             </Button>
           </div>
-          <div className="news-topic-grid" aria-busy={homeQuery.isPending}>
-            {homeQuery.isPending
+          {newsError && <Alert severity="error" sx={{ mb: 2 }}>Không tải được bài viết: {newsError.message}</Alert>}
+          <div className="news-topic-grid" aria-busy={newsIsPending}>
+            {newsIsPending
               ? Array.from({ length: 3 }, (_, index) => (
                 <div className="news-topic-card" key={index} aria-hidden="true">
                   <Skeleton variant="text" width="65%" height={28} />
@@ -310,7 +300,7 @@ export default function Home() {
                   <Skeleton variant="text" />
                 </div>
               ))
-              : getHomeNewsSections(featuredPosts).map((section) => (
+              : newsSections.map((section) => (
                 <div className={`news-topic-card ${section.className}`} key={section.title}>
                   <div className="news-topic-heading">{section.title}</div>
                   {section.posts.length
