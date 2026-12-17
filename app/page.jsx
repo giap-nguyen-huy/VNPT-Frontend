@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowBackIosNew,
   ArrowForward,
@@ -49,6 +49,61 @@ const services = [
   },
 ];
 
+const leaders = [
+  { name: "Lê Thị Thanh Thủy", role: "TP Tài chính kế toán", image: "/leaders/tp-tckt.jpg" },
+  { name: "Lê Đình Hạnh", role: "Trưởng phòng TCHC", image: "/leaders/tp-tchc.jpg" },
+  { name: "Từ Đăng Trường", role: "BS CKI - TP KHTH", image: "/leaders/tp-khth.jpg" },
+  { name: "Đinh Văn Giang", role: "Phó phòng KHTH", image: "/leaders/pp-khth.jpg" },
+  { name: "Lê Nhật Thành", role: "Giám đốc Trung tâm", image: "/leaders/giam-doc.jpg" },
+  { name: "Nguyễn Viết Thanh", role: "Phó Giám đốc", image: "/leaders/pho-giam-doc.jpg" },
+  { name: "Vương Khả Quý", role: "Phó Giám đốc", image: "/leaders/pho-giam-doc-2.jpg" },
+  { name: "Nguyễn Văn Điền", role: "Phó Giám đốc", image: "/leaders/pho-giam-doc-3.jpg" },
+];
+
+function getHomeNewsSections(posts) {
+  const latest = posts.slice(0, 3);
+  const latestIds = new Set(latest.map((post) => post.id));
+
+  const professional = posts.filter((post) => {
+    if (latestIds.has(post.id)) return false;
+    const category = `${post.category_name || ""} ${post.category_slug || ""}`.toLocaleLowerCase("vi");
+    return /chuyen.mon|chuyen mon|chuyên môn|y khoa|khoa học|hội nghị|đào tạo|seminar/.test(category);
+  });
+
+  const community = posts.filter((post) => {
+    if (latestIds.has(post.id)) return false;
+    const category = `${post.category_name || ""} ${post.category_slug || ""}`.toLocaleLowerCase("vi");
+    return /cong dong|cộng đồng|từ thiện|thiện nguyện|tuyên truyền|khám.* miễn phí|sự kiện/.test(category);
+  });
+
+  const usedIds = new Set([...latestIds, ...professional.map((post) => post.id), ...community.map((post) => post.id)]);
+  const remaining = posts.filter((post) => !usedIds.has(post.id));
+
+  while (professional.length < 3 && remaining.length) professional.push(remaining.shift());
+  while (community.length < 3 && remaining.length) community.push(remaining.shift());
+
+  return [
+    {
+      title: "Tin tức mới nhất",
+      description: "Cập nhật nhanh thông tin từ Trung tâm.",
+      className: "topic-latest",
+      posts: latest,
+    },
+    {
+      title: "Hoạt động chuyên môn",
+      description: "Sinh hoạt chuyên môn và cập nhật y khoa.",
+      className: "topic-professional",
+      posts: professional.slice(0, 3),
+    },
+    {
+      title: "Hoạt động cộng đồng",
+      description: "Hành trình chăm sóc sức khỏe cộng đồng.",
+      className: "topic-community",
+      posts: community.slice(0, 3),
+    },
+  ];
+}
+
 export default function Home() {
   const homeQuery = useQuery({
     queryKey: queryKeys.home,
@@ -60,6 +115,7 @@ export default function Home() {
   const banners = home?.banners || [];
   const [activeBannerIndex, setActiveBannerIndex] = useState(0);
   const [isBannerPaused, setIsBannerPaused] = useState(false);
+  const leaderViewportRef = useRef(null);
 
   useEffect(() => {
     if (banners.length < 2 || isBannerPaused) return undefined;
@@ -70,6 +126,21 @@ export default function Home() {
 
     return () => window.clearInterval(intervalId);
   }, [banners.length, isBannerPaused]);
+
+  useEffect(() => {
+    const intervalId = window.setInterval(() => {
+      const viewport = leaderViewportRef.current;
+      if (!viewport) return;
+      const card = viewport.querySelector(".leader-card");
+      const step = card ? card.getBoundingClientRect().width + 24 : viewport.clientWidth;
+      const maxScroll = viewport.scrollWidth - viewport.clientWidth;
+      viewport.scrollTo({
+        left: viewport.scrollLeft >= maxScroll - 2 ? 0 : viewport.scrollLeft + step,
+        behavior: "smooth",
+      });
+    }, 5000);
+    return () => window.clearInterval(intervalId);
+  }, []);
 
   const currentBannerIndex = banners.length ? activeBannerIndex % banners.length : 0;
   const activeBanner = banners[currentBannerIndex];
@@ -221,42 +292,113 @@ export default function Home() {
         <section className="section container news-section">
           <div className="section-heading">
             <div>
-              <span className="section-kicker">Sống khỏe mỗi ngày</span>
-              <h2>Kiến thức sức khỏe</h2>
-              <p>Thông tin hữu ích được chia sẻ bởi chuyên gia y tế.</p>
+              <span className="section-kicker">Tin tức & hoạt động</span>
+              <h2>Thông tin nổi bật</h2>
+              <p>Cập nhật tin tức, hoạt động chuyên môn và hoạt động cộng đồng.</p>
             </div>
             <Button component={Link} href="/tin-tuc" className="text-button" endIcon={<ArrowForward />}>
               Xem tất cả bài viết
             </Button>
           </div>
-          <div className="news-grid" aria-busy={homeQuery.isPending}>
+          <div className="news-topic-grid" aria-busy={homeQuery.isPending}>
             {homeQuery.isPending
               ? Array.from({ length: 3 }, (_, index) => (
-                <div className="news-card" key={index} aria-hidden="true">
-                  <Skeleton variant="rectangular" height={190} />
-                  <div className="news-copy">
-                    <Skeleton variant="text" width="55%" />
-                    <Skeleton variant="text" height={32} />
-                    <Skeleton variant="text" />
-                    <Skeleton variant="text" width="75%" />
-                  </div>
+                <div className="news-topic-card" key={index} aria-hidden="true">
+                  <Skeleton variant="text" width="65%" height={28} />
+                  <Skeleton variant="rectangular" height={190} sx={{ mt: 1.5 }} />
+                  <Skeleton variant="text" height={30} sx={{ mt: 1.5 }} />
+                  <Skeleton variant="text" />
                 </div>
               ))
-              : featuredPosts.slice(0, 3).map((article) => (
-                <Link className="news-card" href={`/tin-tuc/${article.slug}`} key={article.id}>
-                  <div className="news-image image-food">
-                    {article.thumbnail_url ? <Image src={uploadUrl(article.thumbnail_url)} alt="" fill sizes="(max-width: 700px) 100vw, 33vw" unoptimized /> : <span>🩺</span>}
-                    <Chip label={article.category_name} size="small" />
-                  </div>
-                  <div className="news-copy">
-                    <span className="news-meta">{displayDate(article.published_at)} <i /> {article.author_name || "Trung tâm Y tế huyện Hương Sơn"}</span>
-                    <h3>{article.title}</h3>
-                    <p>{article.summary}</p>
-                    <span className="news-read">Đọc bài viết <ArrowForward fontSize="small" /></span>
-                  </div>
-                </Link>
+              : getHomeNewsSections(featuredPosts).map((section) => (
+                <div className={`news-topic-card ${section.className}`} key={section.title}>
+                  <div className="news-topic-heading">{section.title}</div>
+                  {section.posts.length
+                    ? (
+                      <div className="news-topic-list">
+                        {section.posts.map((article) => (
+                          <Link className="news-topic-featured" href={`/tin-tuc/${article.slug}`} key={article.id}>
+                            <div className="news-topic-image">
+                              {article.thumbnail_url
+                                ? <Image src={uploadUrl(article.thumbnail_url)} alt="" fill sizes="(max-width: 760px) 100vw, 33vw" unoptimized />
+                                : <span>🩺</span>}
+                            </div>
+                            <div className="news-topic-copy">
+                              <h4>{article.title}</h4>
+                              <p>{article.summary}</p>
+                              <div className="news-topic-meta">
+                                <span className="news-meta"><i /> {displayDate(article.published_at)} <i /> {article.author_name || "Trung tâm Y tế huyện Hương Sơn"}</span>
+                              </div>
+                            </div>
+                          </Link>
+                        ))}
+                      </div>
+                    )
+                    : <p className="news-topic-empty">Chưa có bài viết.</p>}
+                </div>
               ))}
-            {!homeQuery.isLoading && home && featuredPosts.length === 0 && <p>Chưa có bài viết nổi bật.</p>}
+          </div>
+        </section>
+
+        <section className="leadership-section" aria-labelledby="leadership-title">
+          <div className="container leadership-inner">
+            <div className="leadership-heading">
+              <h2 id="leadership-title">ĐỘI NGŨ LÃNH ĐẠO</h2>
+              <p>
+                Trung tâm Y tế huyện Hương Sơn quy tụ đội ngũ chuyên gia, lãnh đạo giàu kinh nghiệm,
+                luôn tận tâm chăm sóc và bảo vệ sức khỏe người bệnh.
+              </p>
+            </div>
+            <div className="leadership-carousel">
+              <button
+                type="button"
+                className="leadership-arrow leadership-arrow-prev"
+                aria-label="Lãnh đạo trước"
+                onClick={() => {
+                  const viewport = leaderViewportRef.current;
+                  const card = viewport?.querySelector(".leader-card");
+                  const step = card ? card.getBoundingClientRect().width + 24 : viewport?.clientWidth || 0;
+                  viewport?.scrollBy({ left: -step, behavior: "smooth" });
+                }}
+              >
+                <ArrowBackIosNew />
+              </button>
+              <div ref={leaderViewportRef} className="leadership-viewport">
+                <div className="leadership-track">
+                  {leaders.map((leader) => (
+                    <article className="leader-card" key={leader.name}>
+                      <div className="leader-photo">
+                        {leader.image && (
+                          <Image
+                            src={leader.image}
+                            alt={`Ảnh ${leader.name}`}
+                            fill
+                            sizes="(max-width: 760px) 50vw, 25vw"
+                          />
+                        )}
+                      </div>
+                      <h3>{leader.name}</h3>
+                      <p>{leader.role}</p>
+                    </article>
+                  ))}
+                </div>
+              </div>
+              <button
+                type="button"
+                className="leadership-arrow leadership-arrow-next"
+                aria-label="Lãnh đạo tiếp theo"
+                onClick={() => {
+                  const viewport = leaderViewportRef.current;
+                  const card = viewport?.querySelector(".leader-card");
+                  const step = card ? card.getBoundingClientRect().width + 24 : viewport?.clientWidth || 0;
+                  const maxScroll = viewport ? viewport.scrollWidth - viewport.clientWidth : 0;
+                  if (viewport?.scrollLeft >= maxScroll - 2) viewport.scrollTo({ left: 0, behavior: "smooth" });
+                  else viewport?.scrollBy({ left: step, behavior: "smooth" });
+                }}
+              >
+                <ArrowForwardIos />
+              </button>
+            </div>
           </div>
         </section>
 

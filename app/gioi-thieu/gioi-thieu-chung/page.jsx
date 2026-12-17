@@ -4,7 +4,7 @@ import SiteFooter from "../../../components/site-footer";
 import SiteHeader from "../../../components/site-header";
 
 const historyImage =
-  "/image_gioi_thieu_chung.jpg";
+  "/image_gioi_thieu_chung.png";
 
 export const metadata = {
   title: "Giới thiệu chung",

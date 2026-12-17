@@ -38,6 +38,7 @@ import {
   Avatar,
   Button,
   Chip,
+  CircularProgress,
   Dialog,
   DialogActions,
   DialogContent,
@@ -207,7 +208,7 @@ function ArticleEditor({ value, onChange, token, label = "Nội dung bài viết
           <IconButton type="button" size="small" title="Danh sách đánh số" aria-label="Danh sách đánh số" onMouseDown={preventEditorBlur} onClick={() => runCommand("insertOrderedList")}><FormatListNumbered /></IconButton>
           <IconButton type="button" size="small" title="Trích dẫn" aria-label="Trích dẫn" onMouseDown={preventEditorBlur} onClick={() => runCommand("formatBlock", "blockquote")}><FormatQuote /></IconButton>
           <IconButton type="button" size="small" title="Xóa định dạng" aria-label="Xóa định dạng" onMouseDown={preventEditorBlur} onClick={() => runCommand("removeFormat")}><FormatClear /></IconButton>
-          <IconButton type="button" size="small" title={isUploadingImage ? "Đang tải ảnh..." : "Thêm ảnh"} aria-label="Thêm ảnh" disabled={isUploadingImage} onMouseDown={preventEditorBlur} onClick={openImagePicker}><AddPhotoAlternate /></IconButton>
+          <IconButton type="button" size="small" title={isUploadingImage ? "Đang tải ảnh..." : "Thêm ảnh"} aria-label="Thêm ảnh" disabled={isUploadingImage} onMouseDown={preventEditorBlur} onClick={openImagePicker}>{isUploadingImage ? <CircularProgress size={16} /> : <AddPhotoAlternate />}</IconButton>
           <input ref={imageInputRef} hidden type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={handleEditorImageUpload} />
         </div>
         {imageUploadError && <Alert severity="error" variant="outlined" className="article-editor-upload-error" onClose={() => setImageUploadError("")}>{imageUploadError}</Alert>}
@@ -877,7 +878,9 @@ export default function AdminPage() {
             className="button-primary"
             disabled={loginMutation.isPending || registrationMutation.isPending}
           >
-            {isRegistering ? "Gửi yêu cầu đăng ký" : "Đăng nhập"}
+            {loginMutation.isPending || registrationMutation.isPending
+              ? <><CircularProgress size={16} color="inherit" />{isRegistering ? "Đang gửi..." : "Đang đăng nhập..."}</>
+              : isRegistering ? "Gửi yêu cầu đăng ký" : "Đăng nhập"}
           </Button>
           <Button type="button" onClick={toggleRegistration}>
             {isRegistering ? "Đã có tài khoản? Đăng nhập" : "Đăng ký tài khoản biên tập"}
@@ -996,7 +999,20 @@ export default function AdminPage() {
                           <td><span className="department-cell">{item.department_name}</span></td>
                           <td><strong>{formatDate(item.appointment_date)}</strong><span className="table-subline">{item.session === "morning" ? "Buổi sáng" : "Buổi chiều"}</span></td>
                           <td><Chip className={`status-chip ${statusClass(item.status)}`} label={<><i />{item.status === "pending" ? "Chờ xác nhận" : item.status === "confirmed" ? "Đã xác nhận" : "Đã hủy"}</>} size="small" /></td>
-                          <td><Button onClick={() => updateAppointmentStatus(item)} className={`row-action${item.status === "pending" ? " confirm-action" : ""}`}>{item.status === "pending" ? "Xác nhận" : "Đặt chờ"}</Button></td>
+                          <td>
+                            <Button
+                              onClick={() => updateAppointmentStatus(item)}
+                              className={`row-action${item.status === "pending" ? " confirm-action" : ""}`}
+                              disabled={appointmentStatusMutation.isPending}
+                              startIcon={appointmentStatusMutation.isPending && appointmentStatusMutation.variables?.id === item.id
+                                ? <CircularProgress size={13} color="inherit" />
+                                : null}
+                            >
+                              {appointmentStatusMutation.isPending && appointmentStatusMutation.variables?.id === item.id
+                                ? "Đang cập nhật..."
+                                : item.status === "pending" ? "Xác nhận" : "Đặt chờ"}
+                            </Button>
+                          </td>
                         </tr>
                       ))}
                     {!appointmentsQuery.isPending && appointmentsQuery.data && !filteredAppointments.length && <tr><td colSpan={6}><div className="table-empty"><CalendarMonthOutlined /><strong>Không tìm thấy lịch hẹn</strong><span>Thử thay đổi bộ lọc để xem các đăng ký khác.</span></div></td></tr>}
@@ -1027,7 +1043,7 @@ export default function AdminPage() {
                           <td>{item.author_name}</td>
                           <td>{displayDate(item.published_at)}</td>
                           <td><Chip label={item.status === "published" ? "Đã xuất bản" : "Nháp"} className={`status-chip ${item.status === "published" ? "status-confirmed" : "status-pending"}`} size="small" /></td>
-                          <td><div className="table-actions"><IconButton aria-label={`Sửa ${item.title}`} onClick={() => startEditArticle(item)}><EditOutlined /></IconButton><IconButton aria-label={`Xóa ${item.title}`} onClick={() => deleteArticle(item.id)}><DeleteOutline /></IconButton></div></td>
+                          <td><div className="table-actions"><IconButton aria-label={`Sửa ${item.title}`} onClick={() => startEditArticle(item)}><EditOutlined /></IconButton><IconButton aria-label={`Xóa ${item.title}`} disabled={deletePostMutation.isPending} onClick={() => deleteArticle(item.id)}>{deletePostMutation.isPending && deletePostMutation.variables === item.id ? <CircularProgress size={16} /> : <DeleteOutline />}</IconButton></div></td>
                         </tr>
                       ))}
                     {!postsQuery.isPending && postsQuery.data && !filteredNews.length && <tr><td colSpan={6}><div className="table-empty"><ArticleOutlined /><strong>Không tìm thấy bài viết</strong><span>Thử từ khóa tìm kiếm khác.</span></div></td></tr>}
@@ -1087,7 +1103,7 @@ export default function AdminPage() {
                   ? Array.from({ length: 4 }, (_, index) => <div className="category-admin-card" key={index}><Skeleton variant="circular" width={38} height={38} /><Skeleton variant="text" width="55%" /></div>)
                   : categories.map((category, index) => {
                     const count = news.filter((item) => item.category_id === category.id).length;
-                    return <div className="category-admin-card" key={category.id}><span className={`category-admin-icon color-${index % 4}`}><CategoryOutlined /></span><div><strong>{category.name}</strong><small>{count} bài viết</small></div><span className="category-active"><i /> {category.is_active ? "Đang hoạt động" : "Đã ẩn"}</span><IconButton aria-label={`Xóa chuyên mục ${category.name}`} disabled={role !== "admin"} onClick={() => deleteCategory(category.id)}><DeleteOutline /></IconButton></div>;
+                    return <div className="category-admin-card" key={category.id}><span className={`category-admin-icon color-${index % 4}`}><CategoryOutlined /></span><div><strong>{category.name}</strong><small>{count} bài viết</small></div><span className="category-active"><i /> {category.is_active ? "Đang hoạt động" : "Đã ẩn"}</span><IconButton aria-label={`Xóa chuyên mục ${category.name}`} disabled={role !== "admin" || deleteCategoryMutation.isPending} onClick={() => deleteCategory(category.id)}>{deleteCategoryMutation.isPending && deleteCategoryMutation.variables === category.id ? <CircularProgress size={16} /> : <DeleteOutline />}</IconButton></div>;
                   })}
               </div>
               {role !== "admin" && <Alert severity="info" className="role-note">Chỉ Admin mới có quyền xóa chuyên mục.</Alert>}
@@ -1113,7 +1129,7 @@ export default function AdminPage() {
                           <td>{banner.link_url || "—"}</td>
                           <td>{banner.sort_order}</td>
                           <td><Chip label={banner.is_active ? "Đang hiển thị" : "Đã ẩn"} className={`status-chip ${banner.is_active ? "status-confirmed" : "status-pending"}`} size="small" /></td>
-                          <td><div className="table-actions"><IconButton aria-label={`Sửa slide ${banner.title}`} onClick={() => startEditBanner(banner)}><EditOutlined /></IconButton><IconButton aria-label={`Xóa slide ${banner.title}`} onClick={() => deleteBanner(banner.id)}><DeleteOutline /></IconButton></div></td>
+                          <td><div className="table-actions"><IconButton aria-label={`Sửa slide ${banner.title}`} onClick={() => startEditBanner(banner)}><EditOutlined /></IconButton><IconButton aria-label={`Xóa slide ${banner.title}`} disabled={deleteBannerMutation.isPending} onClick={() => deleteBanner(banner.id)}>{deleteBannerMutation.isPending && deleteBannerMutation.variables === banner.id ? <CircularProgress size={16} /> : <DeleteOutline />}</IconButton></div></td>
                         </tr>
                       ))}
                     {!bannersQuery.isPending && bannersQuery.data && !banners.length && <tr><td colSpan={6}><div className="table-empty"><ImageOutlined /><strong>Chưa có slide nào</strong><span>Thêm slide để hiển thị ảnh trên trang chủ.</span></div></td></tr>}
@@ -1152,7 +1168,9 @@ export default function AdminPage() {
                               className="button-primary"
                               disabled={approveUserMutation.isPending}
                             >
-                              {approveUserMutation.isPending && approveUserMutation.variables === registeredUser.id ? "Đang duyệt..." : "Duyệt"}
+                              {approveUserMutation.isPending && approveUserMutation.variables === registeredUser.id
+                                ? <><CircularProgress size={14} color="inherit" /> Đang duyệt...</>
+                                : "Duyệt"}
                             </Button>
                             : "—"}</td>
                         </tr>
@@ -1189,7 +1207,7 @@ export default function AdminPage() {
             </div>
             <FormControl fullWidth><InputLabel id="publish-status-label">Trạng thái</InputLabel><Select labelId="publish-status-label" label="Trạng thái" value={articleForm.status} onChange={(event) => setArticleForm((form) => ({ ...form, status: event.target.value }))}><MenuItem value="draft">Nháp</MenuItem><MenuItem value="published">Xuất bản</MenuItem></Select></FormControl>
           </DialogContent>
-          <DialogActions className="admin-dialog-actions"><Button onClick={closeArticleDialog}>Hủy</Button><Button type="submit" variant="contained" className="button-primary">{editingArticle ? "Lưu thay đổi" : articleForm.status === "draft" ? "Lưu bản nháp" : "Xuất bản"}</Button></DialogActions>
+          <DialogActions className="admin-dialog-actions"><Button onClick={closeArticleDialog} disabled={postMutation.isPending}>Hủy</Button><Button type="submit" variant="contained" className="button-primary" disabled={postMutation.isPending}>{postMutation.isPending && <CircularProgress size={16} color="inherit" />}{postMutation.isPending ? "Đang lưu..." : editingArticle ? "Lưu thay đổi" : articleForm.status === "draft" ? "Lưu bản nháp" : "Xuất bản"}</Button></DialogActions>
         </form>
       </Dialog>
       <Dialog open={departmentDialogOpen} onClose={closeDepartmentDialog} fullWidth maxWidth="md">
@@ -1236,7 +1254,7 @@ export default function AdminPage() {
               </Select>
             </FormControl>
           </DialogContent>
-          <DialogActions className="admin-dialog-actions"><Button onClick={closeDepartmentDialog}>Hủy</Button><Button type="submit" variant="contained" className="button-primary" disabled={departmentMutation.isPending}>{departmentMutation.isPending ? "Đang lưu..." : editingDepartment ? "Lưu thay đổi" : "Thêm chuyên khoa"}</Button></DialogActions>
+          <DialogActions className="admin-dialog-actions"><Button onClick={closeDepartmentDialog} disabled={departmentMutation.isPending}>Hủy</Button><Button type="submit" variant="contained" className="button-primary" disabled={departmentMutation.isPending}>{departmentMutation.isPending && <CircularProgress size={16} color="inherit" />}{departmentMutation.isPending ? "Đang lưu..." : editingDepartment ? "Lưu thay đổi" : "Thêm chuyên khoa"}</Button></DialogActions>
         </form>
       </Dialog>
       <Dialog open={bannerDialogOpen} onClose={closeBannerDialog} fullWidth maxWidth="sm">
@@ -1260,14 +1278,14 @@ export default function AdminPage() {
             </div>
             {!editingBanner && <p className="admin-image-required">Cần chọn ảnh trước khi thêm slide.</p>}
           </DialogContent>
-          <DialogActions className="admin-dialog-actions"><Button onClick={closeBannerDialog}>Hủy</Button><Button type="submit" variant="contained" className="button-primary">{editingBanner ? "Lưu thay đổi" : "Thêm slide"}</Button></DialogActions>
+          <DialogActions className="admin-dialog-actions"><Button onClick={closeBannerDialog} disabled={bannerMutation.isPending}>Hủy</Button><Button type="submit" variant="contained" className="button-primary" disabled={bannerMutation.isPending}>{bannerMutation.isPending && <CircularProgress size={16} color="inherit" />}{bannerMutation.isPending ? "Đang lưu..." : editingBanner ? "Lưu thay đổi" : "Thêm slide"}</Button></DialogActions>
         </form>
       </Dialog>
       <Dialog open={categoryDialogOpen} onClose={() => setCategoryDialogOpen(false)} fullWidth maxWidth="xs">
         <form onSubmit={addCategory}>
           <DialogTitle className="admin-dialog-title">Thêm chuyên mục<IconButton onClick={() => setCategoryDialogOpen(false)} aria-label="Đóng"><Close /></IconButton></DialogTitle>
           <DialogContent className="admin-dialog-content"><TextField autoFocus label="Tên chuyên mục" value={newCategory} onChange={(event) => setNewCategory(event.target.value)} required fullWidth placeholder="Ví dụ: Sức khỏe tinh thần" /></DialogContent>
-          <DialogActions className="admin-dialog-actions"><Button onClick={() => setCategoryDialogOpen(false)}>Hủy</Button><Button type="submit" variant="contained" className="button-primary">Thêm chuyên mục</Button></DialogActions>
+          <DialogActions className="admin-dialog-actions"><Button onClick={() => setCategoryDialogOpen(false)} disabled={addCategoryMutation.isPending}>Hủy</Button><Button type="submit" variant="contained" className="button-primary" disabled={addCategoryMutation.isPending}>{addCategoryMutation.isPending && <CircularProgress size={16} color="inherit" />}{addCategoryMutation.isPending ? "Đang thêm..." : "Thêm chuyên mục"}</Button></DialogActions>
         </form>
       </Dialog>
       <Snackbar open={Boolean(toast)} autoHideDuration={3500} onClose={() => setToast("")} anchorOrigin={{ vertical: "bottom", horizontal: "center" }}><Alert onClose={() => setToast("")} severity="success" variant="filled">{toast}</Alert></Snackbar>
