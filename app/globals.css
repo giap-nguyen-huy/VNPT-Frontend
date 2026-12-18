@@ -67,6 +67,7 @@ button, input, textarea, select { font: inherit; }
 .submenu a:hover, .submenu a:focus-visible { background: var(--mint); color: var(--teal); }
 .nav-actions { display: flex; align-items: center; gap: 11px; }
 .nav-actions .admin-link { min-width: auto; color: #667570; font-size: 12px; }
+.mobile-menu-toggle.MuiIconButton-root { display: none; }
 .button-primary.MuiButton-root { min-height: 44px; border-radius: 9px; background: var(--teal); box-shadow: none; color: white; font-size: 13px; font-weight: 700; padding-inline: 20px; }
 .button-primary.MuiButton-root > .MuiCircularProgress-root { margin-right: 7px; }
 .button-primary.MuiButton-root:hover { background: var(--teal-dark); box-shadow: 0 8px 18px #0095DB24; }
@@ -847,4 +848,18 @@ button, input, textarea, select { font: inherit; }
   .service-card { padding-inline: 11px; }
   .form-two-col { grid-template-columns: 1fr; }
   .account-avatar.MuiAvatar-root { display: none; }
+}
+
+@media (max-width: 900px) {
+  .nav-row { height: auto; min-height: 68px; flex-wrap: wrap; gap: 0 12px; padding-block: 8px; }
+  .nav-actions { gap: 8px; }
+  .mobile-menu-toggle.MuiIconButton-root { display: inline-flex; width: 40px; height: 40px; border: 1px solid var(--line); border-radius: 8px; color: var(--teal); }
+  .main-nav { display: none; width: 100%; flex: 1 0 100%; flex-direction: column; align-items: stretch; gap: 0; order: 3; padding: 8px 0 3px; border-top: 1px solid var(--line); }
+  .main-nav.mobile-menu-open { display: flex; }
+  .nav-loading { flex-direction: column; align-items: stretch; gap: 0; }
+  .main-nav-item > a, .main-nav-item > button { width: 100%; justify-content: space-between; padding: 12px 8px; border-radius: 6px; font-size: 14px; text-align: left; }
+  .main-nav-item > a:hover, .main-nav-item > button:hover { background: var(--mint); }
+  .submenu { position: static; min-width: 0; padding: 0 0 4px 12px; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+  .submenu a { padding: 10px 12px; font-size: 13px; }
+  .nav-api-error { padding: 8px; }
 }

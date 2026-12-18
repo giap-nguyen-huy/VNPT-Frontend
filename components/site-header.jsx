@@ -5,15 +5,18 @@ import Image from "next/image";
 import { useState } from "react";
 import {
   ArrowForward,
+  Close as CloseIcon,
   KeyboardArrowDown,
+  Menu as MenuIcon,
 } from "@mui/icons-material";
-import { Button, Skeleton } from "@mui/material";
+import { Button, IconButton, Skeleton } from "@mui/material";
 import { apiRequest } from "../lib/api";
 import { useQuery } from "@tanstack/react-query";
 import { queryKeys } from "../lib/query-keys";
 
 export default function SiteHeader() {
   const [openMenuId, setOpenMenuId] = useState(null);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const homeQuery = useQuery({
     queryKey: queryKeys.home,
     queryFn: ({ signal }) => apiRequest("/home", { signal }),
@@ -57,8 +60,8 @@ export default function SiteHeader() {
           </div>
         </div>
       </div>
-      <div className="container nav-row">
-        <nav className="main-nav" aria-label="Điều hướng chính" aria-busy={homeQuery.isPending}>
+      <div className={`container nav-row${mobileMenuOpen ? " mobile-menu-open" : ""}`}>
+        <nav className={`main-nav${mobileMenuOpen ? " mobile-menu-open" : ""}`} id="primary-navigation" aria-label="Điều hướng chính" aria-busy={homeQuery.isPending}>
           {homeQuery.isPending ? (
             <div className="nav-loading" aria-label="Đang tải menu">
               {[92, 82, 98, 76].map((width, index) => (
@@ -72,10 +75,10 @@ export default function SiteHeader() {
                 className={`main-nav-item${openMenuId === item.id ? " submenu-open" : ""}`}
                 key={item.id}
                 onMouseEnter={() => {
-                  if (children.length) setOpenMenuId(item.id);
+                  if (children.length && window.matchMedia("(min-width: 901px)").matches) setOpenMenuId(item.id);
                 }}
                 onMouseLeave={() => {
-                  if (openMenuId === item.id) setOpenMenuId(null);
+                  if (window.matchMedia("(min-width: 901px)").matches && openMenuId === item.id) setOpenMenuId(null);
                 }}
                 onBlur={(event) => {
                   if (!event.currentTarget.contains(event.relatedTarget)) setOpenMenuId(null);
@@ -87,14 +90,13 @@ export default function SiteHeader() {
                     aria-haspopup="true"
                     aria-expanded={openMenuId === item.id}
                     aria-controls={`submenu-${item.id}`}
-                    onFocus={() => setOpenMenuId(item.id)}
                     onClick={() => setOpenMenuId((current) => current === item.id ? null : item.id)}
                   >
                     {item.title}
                     <KeyboardArrowDown className="submenu-indicator" aria-hidden="true" />
                   </button>
                 ) : (
-                  <Link className={item.url === "/" ? "active" : ""} href={item.url || "/"}>
+                  <Link className={item.url === "/" ? "active" : ""} href={item.url || "/"} onClick={() => setMobileMenuOpen(false)}>
                     {item.title}
                   </Link>
                 )}
@@ -102,7 +104,7 @@ export default function SiteHeader() {
                   <ul className="submenu" id={`submenu-${item.id}`}>
                     {children.map((child) => (
                       <li key={child.id}>
-                        <Link href={child.url || "/"}>{child.title}</Link>
+                        <Link href={child.url || "/"} onClick={() => setMobileMenuOpen(false)}>{child.title}</Link>
                       </li>
                     ))}
                   </ul>
@@ -117,6 +119,18 @@ export default function SiteHeader() {
           <Button component={Link} href="/dat-lich-kham" variant="contained" endIcon={<ArrowForward />} className="button-primary nav-book">
             Đặt lịch khám
           </Button>
+          <IconButton
+            className="mobile-menu-toggle"
+            aria-label={mobileMenuOpen ? "Đóng menu" : "Mở menu"}
+            aria-expanded={mobileMenuOpen}
+            aria-controls="primary-navigation"
+            onClick={() => {
+              setMobileMenuOpen((isOpen) => !isOpen);
+              setOpenMenuId(null);
+            }}
+          >
+            {mobileMenuOpen ? <CloseIcon /> : <MenuIcon />}
+          </IconButton>
         </div>
       </div>
     </header>
