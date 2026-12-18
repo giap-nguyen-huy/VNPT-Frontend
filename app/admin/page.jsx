@@ -109,6 +109,10 @@ function ArticleEditor({ value, onChange, token, label = "Nội dung bài viết
     updateActiveFormats();
   }
 
+  function toggleHeading(tagName) {
+    runCommand("formatBlock", isInsideBlock(tagName) ? "p" : tagName);
+  }
+
   function isInsideBlock(tagName) {
     const editor = editorRef.current;
     const selection = window.getSelection();
@@ -224,8 +228,8 @@ function ArticleEditor({ value, onChange, token, label = "Nội dung bài viết
           <IconButton {...formatButtonProps("bold")} type="button" size="small" title="In đậm" aria-label="In đậm" onMouseDown={preventEditorBlur} onClick={() => runCommand("bold")}><FormatBold /></IconButton>
           <IconButton {...formatButtonProps("italic")} type="button" size="small" title="In nghiêng" aria-label="In nghiêng" onMouseDown={preventEditorBlur} onClick={() => runCommand("italic")}><FormatItalic /></IconButton>
           <IconButton {...formatButtonProps("underline")} type="button" size="small" title="Gạch chân" aria-label="Gạch chân" onMouseDown={preventEditorBlur} onClick={() => runCommand("underline")}><FormatUnderlined /></IconButton>
-          <Button {...formatButtonProps("h2")} type="button" size="small" onMouseDown={preventEditorBlur} onClick={() => runCommand("formatBlock", "h2")}>H2</Button>
-          <Button {...formatButtonProps("h3")} type="button" size="small" onMouseDown={preventEditorBlur} onClick={() => runCommand("formatBlock", "h3")}>H3</Button>
+          <Button {...formatButtonProps("h2")} type="button" size="small" onMouseDown={preventEditorBlur} onClick={() => toggleHeading("h2")}>H2</Button>
+          <Button {...formatButtonProps("h3")} type="button" size="small" onMouseDown={preventEditorBlur} onClick={() => toggleHeading("h3")}>H3</Button>
           <IconButton {...formatButtonProps("unorderedList")} type="button" size="small" title="Danh sách dấu đầu dòng" aria-label="Danh sách dấu đầu dòng" onMouseDown={preventEditorBlur} onClick={() => runCommand("insertUnorderedList")}><FormatListBulleted /></IconButton>
           <IconButton {...formatButtonProps("orderedList")} type="button" size="small" title="Danh sách đánh số" aria-label="Danh sách đánh số" onMouseDown={preventEditorBlur} onClick={() => runCommand("insertOrderedList")}><FormatListNumbered /></IconButton>
           <IconButton {...formatButtonProps("blockquote")} type="button" size="small" title="Trích dẫn" aria-label="Trích dẫn" onMouseDown={preventEditorBlur} onClick={() => runCommand("formatBlock", "blockquote")}><FormatQuote /></IconButton>
@@ -296,6 +300,8 @@ export default function AdminPage() {
   const [categoryDialogOpen, setCategoryDialogOpen] = useState(false);
   const [newCategory, setNewCategory] = useState("");
   const [articleForm, setArticleForm] = useState({ title: "", category: "", excerpt: "", content: "", status: "draft", imageEmoji: "📰", file: null });
+  const articleContentRef = useRef("");
+  const departmentDescriptionRef = useRef("");
   const [requestError, setRequestError] = useState("");
   const [toast, setToast] = useState("");
   const userQuery = useQuery({
@@ -475,6 +481,7 @@ export default function AdminPage() {
   function startCreateArticle() {
     setEditingArticle(null);
     clearImagePreview();
+    articleContentRef.current = "";
     setArticleForm({ title: "", category: categories[0]?.id || "", excerpt: "", content: "", status: "draft", imageEmoji: "📰", file: null });
     setArticleDialogOpen(true);
   }
@@ -483,6 +490,7 @@ export default function AdminPage() {
     setEditingArticle(article);
     clearImagePreview();
     setImagePreview(article.thumbnail_url ? uploadUrl(article.thumbnail_url) : "");
+    articleContentRef.current = article.content || "";
     setArticleForm({ title: article.title, category: article.category_id, excerpt: article.summary || "", content: article.content || "", status: article.status, imageEmoji: "📰", file: null });
     setArticleDialogOpen(true);
   }
@@ -516,9 +524,10 @@ export default function AdminPage() {
   async function saveArticle(event) {
     event.preventDefault();
     const title = articleForm.title.trim();
+    const content = articleContentRef.current;
     setRequestError("");
     const contentText = new DOMParser()
-      .parseFromString(articleForm.content, "text/html")
+      .parseFromString(content, "text/html")
       .body.textContent.trim();
     if (!contentText) {
       setRequestError("Vui lòng nhập nội dung bài viết.");
@@ -530,14 +539,14 @@ export default function AdminPage() {
         title,
         category_id: articleForm.category,
         summary: articleForm.excerpt,
-        content: articleForm.content,
+        content,
         status: articleForm.status,
       };
       if (articleForm.file) {
         body.append("title", title);
         body.append("category_id", articleForm.category);
         body.append("summary", articleForm.excerpt);
-        body.append("content", articleForm.content);
+        body.append("content", content);
         body.append("status", articleForm.status);
         body.append("thumbnail", articleForm.file);
       }
@@ -574,6 +583,7 @@ export default function AdminPage() {
     setEditingDepartment(null);
     clearDepartmentImagePreview();
     setRequestError("");
+    departmentDescriptionRef.current = "";
     setDepartmentForm({
       name: "",
       slug: "",
@@ -595,6 +605,7 @@ export default function AdminPage() {
     clearDepartmentImagePreview();
     setRequestError("");
     setDepartmentImagePreview(department.image_url ? uploadUrl(department.image_url) : "");
+    departmentDescriptionRef.current = department.description || "";
     setDepartmentForm({
       name: department.name,
       slug: department.slug,
@@ -642,7 +653,7 @@ export default function AdminPage() {
     body.append("name", name);
     body.append("slug", departmentForm.slug.trim());
     body.append("summary", departmentForm.summary.trim());
-    body.append("description", departmentForm.description);
+    body.append("description", departmentDescriptionRef.current);
     body.append("phone", departmentForm.phone.trim());
     body.append("location", departmentForm.location.trim());
     body.append("sort_order", departmentForm.sortOrder);
@@ -1225,7 +1236,7 @@ export default function AdminPage() {
             <TextField label="Mô tả ngắn" value={articleForm.excerpt} onChange={(event) => setArticleForm((form) => ({ ...form, excerpt: event.target.value }))} multiline minRows={3} fullWidth />
             <ArticleEditor
               value={articleForm.content}
-              onChange={(content) => setArticleForm((form) => ({ ...form, content }))}
+              onChange={(content) => { articleContentRef.current = content; }}
               token={token}
             />
             <div className="admin-image-upload">
@@ -1249,7 +1260,7 @@ export default function AdminPage() {
               label="Nội dung chuyên khoa"
               placeholder="Nhập nội dung giới thiệu chuyên khoa..."
               value={departmentForm.description}
-              onChange={(description) => setDepartmentForm((form) => ({ ...form, description }))}
+              onChange={(description) => { departmentDescriptionRef.current = description; }}
               token={token}
             />
             <div className="admin-image-upload">
